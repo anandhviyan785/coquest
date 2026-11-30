@@ -4,7 +4,9 @@
  * from Google's userinfo endpoint. The account then lives in this browser, like any local account.
  */
 
-export const GOOGLE_CLIENT_ID = ((import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ?? '').trim()
+import { publicConfig } from './publicConfig'
+
+export const GOOGLE_CLIENT_ID = publicConfig.googleClientId
 export const googleConfigured = GOOGLE_CLIENT_ID !== ''
 
 const SCRIPT_URL = 'https://accounts.google.com/gsi/client'

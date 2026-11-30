@@ -37,6 +37,8 @@ const rememberVisit = (): void => {
 
 const LAST_LOGIN_KEY = 'pyquest:v1:last-login'
 const LOGIN_MAX = 254
+/** Longer passwords only slow down hashing; nobody types more than this. */
+const PASSWORD_MAX = 200
 
 /** The email or username this browser last logged in with (never a password). */
 const lastLogin = (): string => {
@@ -254,15 +256,15 @@ export function Auth() {
           <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
             {signingUp ? (
               <>
-                <Field label="Email" icon={Mail} type="email" value={email} onChange={edit('email', setEmail)} placeholder="you@example.com" autoComplete="email" inputMode="email" error={errors.email} autoFocus />
+                <Field label="Email" icon={Mail} type="email" value={email} onChange={edit('email', setEmail)} placeholder="you@example.com" autoComplete="email" inputMode="email" maxLength={LOGIN_MAX} error={errors.email} autoFocus />
                 <Field label="Username" icon={User} value={username} onChange={edit('username', setUsername)} placeholder="explorer_ada" autoComplete="username" maxLength={20} error={errors.username} />
               </>
             ) : (
-              <Field label={cloud ? 'Email' : 'Email or username'} icon={cloud ? Mail : User} value={login} onChange={edit('login', setLogin)} placeholder={cloud ? 'you@example.com' : 'Email or username'} autoComplete="username" error={errors.login} autoFocus />
+              <Field label={cloud ? 'Email' : 'Email or username'} icon={cloud ? Mail : User} value={login} onChange={edit('login', setLogin)} placeholder={cloud ? 'you@example.com' : 'Email or username'} autoComplete="username" maxLength={LOGIN_MAX} error={errors.login} autoFocus />
             )}
 
             <div>
-              <Field label="Password" icon={Lock} type={shown ? 'text' : 'password'} value={password} onChange={edit('password', setPassword)} placeholder={signingUp ? `At least ${MIN_PASSWORD} characters` : 'Your password'} autoComplete={signingUp ? 'new-password' : 'current-password'} error={errors.password} trailing={passwordToggle} />
+              <Field label="Password" icon={Lock} type={shown ? 'text' : 'password'} value={password} onChange={edit('password', setPassword)} placeholder={signingUp ? `At least ${MIN_PASSWORD} characters` : 'Your password'} autoComplete={signingUp ? 'new-password' : 'current-password'} maxLength={PASSWORD_MAX} error={errors.password} trailing={passwordToggle} />
               {meter && (
                 <div className="mt-2.5 flex items-center gap-3" aria-live="polite">
                   <div className="flex flex-1 gap-1.5" aria-hidden="true">

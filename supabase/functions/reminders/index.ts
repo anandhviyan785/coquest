@@ -6,7 +6,7 @@
 //     GMAIL_REFRESH_TOKEN=... CRON_SECRET=... REMINDER_SECRET=... APP_URL=https://your-site
 //   supabase functions deploy reminders --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { buildReminder, signUnsubscribe, toGmailRaw } from '../_shared/reminderEmail.ts'
+import { buildReminder, constantTimeEqual, signUnsubscribe, toGmailRaw } from '../_shared/reminderEmail.ts'
 
 const REMINDER_EVERY_DAYS = 3
 /** Consumer Gmail accounts can send about 500 messages a day; stay under it. Anyone left over is sent next run. */
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
     console.error('reminders:', (err as Error).message)
     return json({ error: 'Not configured' }, 503)
   }
-  if (req.headers.get('Authorization') !== `Bearer ${secret}`) return json({ error: 'Unauthorized' }, 401)
+  if (!constantTimeEqual(req.headers.get('Authorization') ?? '', `Bearer ${secret}`)) return json({ error: 'Unauthorized' }, 401)
 
   try {
     const admin = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'))

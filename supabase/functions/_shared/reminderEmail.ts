@@ -106,13 +106,15 @@ export const signUnsubscribe = async (userId: string, secret: string): Promise<s
   return hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`unsubscribe:${userId}`)))
 }
 
-export const verifyUnsubscribe = async (userId: string, token: string, secret: string): Promise<boolean> => {
-  const expected = await signUnsubscribe(userId, secret)
-  if (expected.length !== token.length) return false
-  let diff = 0
-  for (let i = 0; i < expected.length; i += 1) diff |= expected.charCodeAt(i) ^ token.charCodeAt(i)
+/** Compares two strings without returning early, so timing does not reveal how much matched. */
+export const constantTimeEqual = (a: string, b: string): boolean => {
+  let diff = a.length ^ b.length
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0)
   return diff === 0
 }
+
+export const verifyUnsubscribe = async (userId: string, token: string, secret: string): Promise<boolean> =>
+  constantTimeEqual(await signUnsubscribe(userId, secret), token)
 
 // ── MIME message for the Gmail API ────────────────────────────────────────
 const base64 = (bytes: Uint8Array): string => {

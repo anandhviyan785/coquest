@@ -1,4 +1,5 @@
 import type { CssTest, DomTest, Exercise, LangId, Test } from './types'
+import { publicConfig } from './publicConfig'
 
 /**
  * Code execution. Learner code never runs on an application server:
@@ -116,7 +117,7 @@ export const warmRuntime = (lang: LangId): void => {
 // ── Compiled languages (remote sandbox) ───────────────────────────────────
 // The public Piston API became whitelist-only in February 2026, so there is no default endpoint:
 // C++ and Java run only when VITE_PISTON_URL points at a Piston instance you host.
-const PISTON_URL = ((import.meta.env.VITE_PISTON_URL as string | undefined) ?? '').replace(/\/$/, '')
+const PISTON_URL = publicConfig.pistonUrl
 
 /** True when a compile server is configured for C++ and Java. */
 export const compilerConfigured = PISTON_URL !== ''
