@@ -1,7 +1,7 @@
 import { dayKey, weekStartOf } from './dates'
 import { leagueFromXp, liveStreak, newUserState } from './gamification'
 import { supabase } from './supabase'
-import type { LangId, Loot, Rarity, UserState } from './types'
+import type { LangId, Loot, Rarity, UserState, XpAward } from './types'
 
 /** Fills in any fields missing from older saved states. */
 export const hydrate = (raw: unknown, fallbackName: string): UserState => {
@@ -24,9 +24,16 @@ export const hydrate = (raw: unknown, fallbackName: string): UserState => {
 // ── Cloud mode ────────────────────────────────────────────────────────────
 export const loadCloud = async (userId: string, fallbackName: string): Promise<UserState> => {
   if (!supabase) throw new Error('Supabase is not configured')
-  const { data, error } = await supabase.from('progress').select('state').eq('user_id', userId).maybeSingle()
-  if (error) throw new Error(error.message)
-  return hydrate(data?.state, fallbackName)
+  const [progress, profile] = await Promise.all([
+    supabase.from('progress').select('state').eq('user_id', userId).maybeSingle(),
+    supabase.from('profiles').select('xp, weekly_xp, week_start').eq('id', userId).maybeSingle(),
+  ])
+  if (progress.error) throw new Error(progress.error.message)
+  if (profile.error) throw new Error(profile.error.message)
+  const state = hydrate(progress.data?.state, fallbackName)
+  // XP is decided by the server (supabase/xp.sql), so its totals win over what this browser saved.
+  const row = profile.data as { xp: number; weekly_xp: number; week_start: string } | null
+  return row ? { ...state, xp: row.xp, weeklyXp: row.week_start === weekStartOf() ? row.weekly_xp : 0, weekStart: weekStartOf() } : state
 }
 
 export const saveCloud = async (userId: string, state: UserState): Promise<void> => {
@@ -142,4 +149,18 @@ export const recordPuzzleCloud = async (day: string, lang: LangId, puzzleId: str
   const row = (Array.isArray(data) ? data[0] : data) as { xp: number; gems: number } | null
   if (!row) throw new Error('The server sent an unexpected result.')
   return { xp: row.xp, gems: row.gems }
+}
+
+// ── Server-side XP (cloud only) ───────────────────────────────────────────
+// The server decides the XP (supabase/xp.sql). The browser reports what happened and adopts the totals it gets back.
+
+export interface XpTotals { awarded: number; xp: number; weeklyXp: number }
+
+export const awardXpCloud = async (award: XpAward, day: string): Promise<XpTotals> => {
+  if (!supabase) throw new Error('Supabase is not configured')
+  const { data, error } = await supabase.rpc('award_xp', { p_kind: award.kind, p_ref: award.ref, p_day: day, p_perfect: award.perfect ?? false, p_xp: award.xp ?? null })
+  if (error) throw new Error(error.message.includes('profile_required') ? 'profile_required' : error.message)
+  const row = (Array.isArray(data) ? data[0] : data) as { awarded: number; xp: number; weekly_xp: number } | null
+  if (!row || !Number.isFinite(row.xp)) throw new Error('The server sent an unexpected XP total.')
+  return { awarded: row.awarded, xp: row.xp, weeklyXp: row.weekly_xp }
 }

@@ -1,11 +1,13 @@
 import { addDays, dayKey, daysBetween, weekStartOf } from './dates.ts'
-import type { DayLog, HistoryItem, LangId, UserState } from './types.ts'
+import type { DayLog, HistoryItem, LangId, UserState, XpAward } from './types.ts'
 
 export const XP = {
   lesson: 20,
   perfectBonus: 10,
+  lessonReplay: 5,
   bossStage: 25,
   bossClear: 50,
+  bossRematch: 10,
   daily: { Easy: 30, Medium: 45, Hard: 60 },
   duelWin: 40,
   duelPlay: 10,
@@ -113,6 +115,8 @@ const emptyDay = (): DayLog => ({ xp: 0, seconds: 0, lessons: 0, correct: 0, att
 
 export interface Activity {
   xp: number
+  /** In cloud mode, what to report to the server so it can award the XP itself (see supabase/xp.sql). */
+  award?: XpAward
   title: string
   kind: HistoryItem['kind']
   lang?: LangId

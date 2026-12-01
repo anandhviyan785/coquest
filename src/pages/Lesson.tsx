@@ -13,7 +13,6 @@ import type { Question } from '../lib/types'
 import { useApp } from '../state/AppContext'
 
 const MAX_TRACKED_SECONDS = 30 * 60
-const REPLAY_XP = 5
 
 interface Tally { correct: number; attempts: number }
 
@@ -157,11 +156,11 @@ export function LessonPage() {
     const first = !state.lessons[lesson.id]
     const perfect = next.correct === next.attempts && check.hintsUsed === 0
     const accuracy = Math.round((next.correct / next.attempts) * 100)
-    const xp = first ? XP.lesson + (perfect ? XP.perfectBonus : 0) : REPLAY_XP
+    const xp = first ? XP.lesson + (perfect ? XP.perfectBonus : 0) : XP.lessonReplay
     const seconds = Math.min((Date.now() - startedAt.current) / 1000, MAX_TRACKED_SECONDS)
     const previous = state.lessons[lesson.id]
     const result = earn(
-      { xp, kind: 'lesson', title: lesson.title, lang: course.id, seconds, lessons: first ? 1 : 0, correct: next.correct, attempts: next.attempts },
+      { xp, kind: 'lesson', award: { kind: 'lesson', ref: lesson.id, perfect: first && perfect }, title: lesson.title, lang: course.id, seconds, lessons: first ? 1 : 0, correct: next.correct, attempts: next.attempts },
       (s) => ({
         ...s,
         lessons: {

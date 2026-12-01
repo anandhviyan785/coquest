@@ -6,13 +6,13 @@ import { applyActivity, levelFromXp, newUserState } from '../lib/gamification'
 import type { Activity } from '../lib/gamification'
 import { clearLegacyProfile, createAccount, deleteAccount, getSession, googleAccount, legacyProfile, loadAccountState, renameAccount, saveAccountState, setSession, usernameOf, usernameTaken, verifyLogin } from '../lib/localAuth'
 import { signInWithGooglePopup } from '../lib/googleSignIn'
-import { claimDailyCloud, loadCloud, recordPuzzleCloud, saveCloud } from '../lib/repo'
+import { awardXpCloud, claimDailyCloud, loadCloud, recordPuzzleCloud, saveCloud } from '../lib/repo'
 import { claimDaily, milestoneChests, openChest } from '../lib/rewards'
 import { recordPuzzle, puzzleReward } from '../content/puzzles'
 import type { Puzzle } from '../content/puzzles'
 import { addGems } from '../lib/gamification'
 import { isCloud, supabase } from '../lib/supabase'
-import type { LangId, Loot, RewardClaim, UserState } from '../lib/types'
+import type { LangId, Loot, RewardClaim, UserState, XpAward } from '../lib/types'
 
 type Status = 'loading' | 'signedOut' | 'ready'
 
@@ -266,16 +266,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
     commit({ ...stateRef.current, username })
   }, [commit, userId])
 
+  /**
+   * Cloud mode: reports an XP award to the server, which decides the amount, then adopts the server's totals.
+   * The browser shows its own estimate straight away; the server's numbers replace it a moment later.
+   */
+  const reportXp = useCallback((award: XpAward) => {
+    if (!isCloud || !userId) return
+    const day = dayKey()
+    const adopt = (totals: { xp: number; weeklyXp: number }) =>
+      commit({ ...stateRef.current, xp: totals.xp, weeklyXp: totals.weeklyXp, weekStart: weekStartOf(day) })
+    const send = () => awardXpCloud(award, day)
+    send()
+      .catch(async (err: unknown) => {
+        // A brand-new player's profile row is written on the first save; write it now and try once more.
+        if (!(err instanceof Error) || err.message !== 'profile_required') throw err
+        await saveCloud(userId, stateRef.current)
+        return send()
+      })
+      .then(adopt, (err: unknown) => {
+        console.error('Could not record XP on the server', err)
+        setSyncError(messageOf(err))
+      })
+  }, [commit, userId])
+
   const earn = useCallback((activity: Activity, also?: (s: UserState) => UserState): EarnResult => {
     const before = stateRef.current
     const applied = applyActivity(also ? also(before) : before, activity)
     const { state: awarded, earned } = awardAchievements(applied)
     const next = milestoneChests(before, awarded, earned)
     commit(next)
+    if (activity.award) reportXp(activity.award)
     const levelBefore = levelFromXp(before.xp)
     const levelAfter = levelFromXp(next.xp)
     return { xp: next.xp - before.xp, achievements: earned, leveledUp: levelAfter > levelBefore ? levelAfter : null }
-  }, [commit])
+  }, [commit, reportXp])
 
   const logTime = useCallback((seconds: number, lang?: LangId) => {
     if (seconds < 1) return
@@ -308,10 +332,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [commit, seed])
 
   const openBonusChest = useCallback((id: string): Loot | null => {
+    const chest = stateRef.current.chests.find((c) => c.id === id)
     const { state: next, loot } = openChest(stateRef.current, id, seed)
     if (loot) commit(next)
+    if (loot && chest && loot.xp > 0) reportXp({ kind: 'chest', ref: `${chest.rarity}:${chest.id}`.slice(0, 80), xp: loot.xp })
     return loot
-  }, [commit, seed])
+  }, [commit, seed, reportXp])
 
   const finishPuzzle = useCallback(async (puzzle: Puzzle, lang: LangId, solved: boolean, attempts: number): Promise<PuzzleOutcome | null> => {
     const today = dayKey()

@@ -132,3 +132,13 @@ export interface ChestItem { id: string; rarity: Rarity; source: string; at: str
 export interface PuzzleResult { at: string; lang: LangId; puzzleId: string; solved: boolean; attempts: number; xp: number; gems: number }
 
 export interface GemTx { at: string; amount: number; reason: string }
+
+/** What the browser reports to the server so it can award XP itself (cloud mode, see supabase/xp.sql). */
+export interface XpAward {
+  kind: 'lesson' | 'boss' | 'daily' | 'duel' | 'chest'
+  /** Lesson or boss id, Daily Challenge difficulty, 'win' or 'play' for duels, "<rarity>:<chest id>" for chests. */
+  ref: string
+  perfect?: boolean
+  /** Chests only: the rolled amount, which the server holds to the rarity's range. */
+  xp?: number
+}

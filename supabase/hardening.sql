@@ -45,6 +45,4 @@ create trigger daily_result_username
 revoke all on function public.check_player_day(date) from public, anon;
 grant execute on function public.check_player_day(date) to authenticated;
 
--- Known limit: XP, streak and league are still computed in the browser and saved to profiles, so a
--- determined player can edit their own leaderboard numbers. Fixing that means moving XP awards into
--- security-definer functions (as rewards.sql does for gems).
+-- XP, weekly XP, league and the leaderboard streak are decided server-side by xp.sql (run it next).

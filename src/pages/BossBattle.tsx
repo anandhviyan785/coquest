@@ -12,7 +12,6 @@ import { XP } from '../lib/gamification'
 import { useApp } from '../state/AppContext'
 
 const HEARTS = 3
-const REMATCH_XP = 10
 const MAX_TRACKED_SECONDS = 45 * 60
 
 type Phase = 'intro' | 'fight' | 'won' | 'lost'
@@ -57,11 +56,11 @@ export function BossBattle() {
   const win = (totalAttempts: number) => {
     credited.current = true
     const first = !state.lessons[boss.id]
-    const xp = first ? boss.stages.length * XP.bossStage + XP.bossClear : REMATCH_XP
+    const xp = first ? boss.stages.length * XP.bossStage + XP.bossClear : XP.bossRematch
     const accuracy = Math.round((boss.stages.length / totalAttempts) * 100)
     const previous = state.lessons[boss.id]
     const result = earn(
-      { xp, kind: 'boss', title: boss.title, lang: course.id, seconds: Math.min((Date.now() - startedAt.current) / 1000, MAX_TRACKED_SECONDS), correct: boss.stages.length, attempts: totalAttempts },
+      { xp, kind: 'boss', award: { kind: 'boss', ref: boss.id }, title: boss.title, lang: course.id, seconds: Math.min((Date.now() - startedAt.current) / 1000, MAX_TRACKED_SECONDS), correct: boss.stages.length, attempts: totalAttempts },
       (s) => ({ ...s, lessons: { ...s.lessons, [boss.id]: { at: new Date().toISOString(), accuracy: Math.max(accuracy, previous?.accuracy ?? 0), xp: (previous?.xp ?? 0) + xp, perfect: totalAttempts === boss.stages.length || Boolean(previous?.perfect) } } }),
     )
     reward(result)

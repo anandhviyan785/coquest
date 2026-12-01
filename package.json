@@ -14,7 +14,9 @@
     "test:reminders": "node scripts/test-reminders.ts",
     "test:rewards": "node scripts/test-rewards.ts",
     "preview": "vite preview",
-    "test:security": "node scripts/test-security.ts"
+    "test:security": "node scripts/test-security.ts",
+    "test:xp": "node scripts/gen-xp-catalog.ts --check && node scripts/test-xp.ts",
+    "xp:catalog": "node scripts/gen-xp-catalog.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
@@ -30,6 +32,7 @@
     "recharts": "^3.10.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",

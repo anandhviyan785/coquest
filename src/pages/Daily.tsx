@@ -56,7 +56,7 @@ export function Daily() {
     if (!check.passed || done || startedAt === null) return
     const ms = Date.now() - startedAt
     const result = earn(
-      { xp: XP.daily[challenge.difficulty], kind: 'daily', title: `Daily: ${challenge.title}`, lang: challenge.lang, seconds: Math.min(ms / 1000, 3600), correct: 1, attempts: attempts.current },
+      { xp: XP.daily[challenge.difficulty], kind: 'daily', award: { kind: 'daily', ref: challenge.difficulty }, title: `Daily: ${challenge.title}`, lang: challenge.lang, seconds: Math.min(ms / 1000, 3600), correct: 1, attempts: attempts.current },
       (s) => ({ ...s, daily: { ...s.daily, [today]: { ms } } }),
     )
     reward(result)

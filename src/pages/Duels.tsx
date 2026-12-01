@@ -71,7 +71,7 @@ export function Duels() {
     const outcome: Verdict = forfeit ? 'win' : judge(myScore, theirScore)
     const xp = outcome === 'win' ? XP.duelWin : XP.duelPlay
     const result = earn(
-      { xp, kind: 'duel', title: outcome === 'win' ? 'Won a coding duel' : outcome === 'draw' ? 'Drew a coding duel' : 'Played a coding duel', lang: 'python', correct: myScore.testsPassed, attempts: myScore.testsRun },
+      { xp, kind: 'duel', award: { kind: 'duel', ref: outcome === 'win' ? 'win' : 'play' }, title: outcome === 'win' ? 'Won a coding duel' : outcome === 'draw' ? 'Drew a coding duel' : 'Played a coding duel', lang: 'python', correct: myScore.testsPassed, attempts: myScore.testsRun },
       (s) => ({ ...s, duels: { played: s.duels.played + 1, won: s.duels.won + (outcome === 'win' ? 1 : 0) } }),
     )
     reward(result)
