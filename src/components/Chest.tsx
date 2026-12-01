@@ -17,11 +17,11 @@ export function Chest({ rarity, size = 96, open = false, idle = false, glow = tr
   return (
     <span className={cx('relative inline-flex items-center justify-center', className)} style={{ width: size, height: size }} aria-hidden="true">
       {glow && <span className="animate-glow absolute inset-[8%] rounded-full blur-xl" style={{ background: RARITY[rarity].glow }} />}
-      <svg viewBox="0 0 64 64" width={size} height={size} className={cx('relative', idle && !open && 'animate-wiggle')}>
+      <svg viewBox="0 0 64 64" width={size} height={size} overflow="visible" className={cx('relative', idle && !open && 'animate-wiggle')}>
         {open && <path d="M14 30 32 4l18 26z" fill={RARITY[rarity].glow} opacity="0.7" />}
         <rect x="8" y="30" width="48" height="26" rx="6" fill={c.body} />
         <rect x="8" y="38" width="48" height="5" fill={c.band} opacity="0.9" />
-        <g style={{ transformOrigin: '8px 30px', transform: open ? 'rotate(-28deg)' : 'none', transition: 'transform 0.45s cubic-bezier(0.2, 1.6, 0.4, 1)' }}>
+        <g style={{ transformOrigin: '8px 30px', transform: open ? 'translate(-1px, -2px) rotate(-34deg)' : 'none', transition: 'transform 0.5s cubic-bezier(0.2, 1.7, 0.4, 1)' }}>
           <path d="M8 30a12 12 0 0 1 12-12h24a12 12 0 0 1 12 12v3H8z" fill={c.lid} />
           <rect x="8" y="29" width="48" height="4" fill={c.band} />
         </g>
