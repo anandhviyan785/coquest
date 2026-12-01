@@ -195,7 +195,7 @@ function Rail() {
   const upcoming = nextLeague(state.xp)
   const quests = questStatus(state)
   return (
-    <aside className="sticky top-0 hidden h-screen w-[368px] shrink-0 2xl:w-[400px] flex-col gap-6 overflow-y-auto pb-8 pt-6 xl:flex">
+    <aside className="sticky top-0 hidden h-screen w-[384px] shrink-0 2xl:w-[480px] flex-col gap-6 overflow-y-auto pb-8 pt-6 xl:flex">
       <StatBar className="px-2" />
 
       <DailyGoalCard />
@@ -324,12 +324,12 @@ export function useRewardToasts() {
   }
 }
 
-/** The content column next to the rail: 592px, growing to 720px and 880px on wide screens. */
-const RAIL_CONTENT_WIDTH = 'max-w-[592px] xl:max-w-[720px] 2xl:max-w-[880px]'
+/** The content column next to the rail: 592px, growing to 720px and 820px on wide screens. */
+const RAIL_CONTENT_WIDTH = 'max-w-[592px] xl:max-w-[720px] 2xl:max-w-[820px]'
 
 /**
  * The web shell: navigation on the left, a content column and, when `rail` is set, a column of
- * cards pinned to the right edge (368px, 400px on very wide screens), with the content centred
+ * cards pinned to the right edge (384px, 480px on very wide screens), with the content centred
  * in the space between. Below `lg` it becomes the phone layout with a stat bar on top
  * and a floating tab bar at the bottom. Other pages use the full content width instead.
  */
