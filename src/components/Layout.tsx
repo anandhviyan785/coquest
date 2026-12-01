@@ -44,7 +44,7 @@ const isActive = (match: string[], path: string): boolean =>
 
 const navClass = (active: boolean) =>
   cx(
-    'label press flex h-[52px] items-center gap-5 rounded-2xl border-2 px-3 text-[15px] transition-colors',
+    'label press flex h-[56px] items-center gap-5 rounded-2xl border-2 px-3 text-[16px] transition-colors',
     active ? 'border-blue-line bg-blue-soft text-blue glow-blue' : 'border-transparent text-mute hover:bg-surface',
   )
 
@@ -115,7 +115,7 @@ function Sidebar() {
   const waiting = useRewardWaiting()
   const profileOn = isActive(PROFILE_MATCH, pathname)
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r-2 border-line px-4 lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-r-2 border-line px-4 lg:flex 2xl:w-80 2xl:px-5">
       <Link to="/" className="px-4 pb-6 pt-8" aria-label="CoQuest home"><Wordmark /></Link>
       <nav className="flex flex-1 flex-col gap-2" aria-label="Main">
         {NAV.map(({ to, label, icon: Icon, match }) => {
