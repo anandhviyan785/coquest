@@ -11,29 +11,13 @@ import { COURSES } from '../content'
 import { googleConfigured } from '../lib/googleSignIn'
 import { useSeo } from '../lib/useSeo'
 import { MIN_PASSWORD, isEmail, legacyProfile } from '../lib/localAuth'
+import { rememberVisit, wasHereBefore } from '../lib/remember'
 import { useApp } from '../state/AppContext'
 
 const USERNAME = /^[A-Za-z0-9_]{3,20}$/
-const RETURNING_KEY = 'pyquest:v1:returning'
 
 type Mode = 'signup' | 'login'
 interface Errors { username?: string; email?: string; login?: string; password?: string }
-
-const wasHereBefore = (): boolean => {
-  try {
-    return localStorage.getItem(RETURNING_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-const rememberVisit = (): void => {
-  try {
-    localStorage.setItem(RETURNING_KEY, '1')
-  } catch (err) {
-    console.error('Could not remember this visit', err)
-  }
-}
 
 const LAST_LOGIN_KEY = 'pyquest:v1:last-login'
 const LOGIN_MAX = 254

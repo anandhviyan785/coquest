@@ -195,7 +195,7 @@ function Rail() {
   const upcoming = nextLeague(state.xp)
   const quests = questStatus(state)
   return (
-    <aside className="sticky top-0 hidden h-screen w-[368px] shrink-0 flex-col gap-6 overflow-y-auto pb-8 pt-6 xl:flex">
+    <aside className="sticky top-0 hidden h-screen w-[368px] shrink-0 2xl:w-[400px] flex-col gap-6 overflow-y-auto pb-8 pt-6 xl:flex">
       <StatBar className="px-2" />
 
       <DailyGoalCard />
@@ -231,7 +231,7 @@ function Rail() {
 
       {!cloud && (
         <RailCard title="Saved on this device">
-          <p className="text-[15px] leading-relaxed text-mute">Your progress is saved in this browser. Once CoQuest's cloud database is connected, it syncs to your account on every device.</p>
+          <p className="text-[15px] leading-relaxed text-mute">You stay signed in on this browser and your progress is kept here between visits. Once CoQuest's cloud database is connected, it syncs to your account on every device.</p>
         </RailCard>
       )}
     </aside>
@@ -324,9 +324,13 @@ export function useRewardToasts() {
   }
 }
 
+/** The content column next to the rail: 592px, growing to 720px and 880px on wide screens. */
+const RAIL_CONTENT_WIDTH = 'max-w-[592px] xl:max-w-[720px] 2xl:max-w-[880px]'
+
 /**
- * The web shell: navigation on the left, a 592px content column and, when `rail` is set, a 368px
- * column of cards on the right. Below `lg` it becomes the phone layout with a stat bar on top
+ * The web shell: navigation on the left, a content column and, when `rail` is set, a column of
+ * cards pinned to the right edge (368px, 400px on very wide screens), with the content centred
+ * in the space between. Below `lg` it becomes the phone layout with a stat bar on top
  * and a floating tab bar at the bottom. Other pages use the full content width instead.
  */
 export function Layout({ rail = false }: { rail?: boolean }) {
@@ -334,13 +338,18 @@ export function Layout({ rail = false }: { rail?: boolean }) {
   return (
     <div className="flex min-h-full">
       <Sidebar />
-      <div className="flex min-w-0 flex-1 justify-center gap-12 px-4 lg:px-6">
-        <div className={cx('w-full min-w-0 pb-32 lg:pb-12', rail ? 'max-w-[592px]' : 'max-w-[1008px]')}>
+      <div className={cx('flex min-w-0 flex-1 justify-center gap-12 px-4 lg:px-6', rail && 'xl:pl-12')}>
+        {/* With the rail, this column takes all the space left of it and centres its content there,
+            so the rail sits at the right edge and the content grows on wider screens. The left padding
+            matches the gap before the rail, so the content is centred between the two. */}
+        <div className={cx('flex min-w-0 justify-center', rail ? 'flex-1' : 'w-full max-w-[1008px]')}>
+        <div className={cx('w-full min-w-0 pb-32 lg:pb-12', rail && RAIL_CONTENT_WIDTH)}>
           <StatBar className={cx('sticky top-0 z-30 -mx-4 border-b-2 border-line bg-card/90 px-4 py-2 backdrop-blur-md', rail ? 'xl:hidden' : '', 'lg:static lg:mx-0 lg:justify-end lg:gap-6 lg:border-b-0 lg:bg-transparent lg:px-0 lg:pt-6 lg:backdrop-blur-none')} />
           {syncError && <p className="mt-4 rounded-xl border-2 border-bad bg-bad-soft px-4 py-2.5 text-sm font-bold text-bad-dark" role="alert">Not saved — {syncError}</p>}
           <main className="pt-6">
             <Outlet />
           </main>
+        </div>
         </div>
         {rail && <Rail />}
       </div>

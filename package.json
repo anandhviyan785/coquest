@@ -13,6 +13,7 @@
     "verify": "node scripts/verify-content.ts",
     "test:reminders": "node scripts/test-reminders.ts",
     "test:rewards": "node scripts/test-rewards.ts",
+    "test:remember": "node scripts/test-remember.ts",
     "preview": "vite preview",
     "test:security": "node scripts/test-security.ts",
     "test:xp": "node scripts/gen-xp-catalog.ts --check && node scripts/test-xp.ts",

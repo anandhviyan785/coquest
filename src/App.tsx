@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Mascot } from './components/Mascot'
 import { isAppPath, pageByPath } from './content/seo'
+import { wasHereBefore } from './lib/remember'
 import { applySeo } from './lib/useSeo'
 import { useDailyReminder } from './lib/useDailyReminder'
 import { Auth } from './pages/Auth'
@@ -58,7 +59,8 @@ export default function App() {
   if (publicPage) return <SeoPage page={publicPage} />
   if (status === 'loading') return <Loading />
   if (status === 'signedOut') {
-    if (pathname === '/') return <Landing />
+    // Players who have signed in on this browser before go straight to the log-in form.
+    if (pathname === '/') return wasHereBefore() ? <Auth /> : <Landing />
     return isAppPath(pathname) ? <Auth /> : <NotFound />
   }
   // New players meet QUEST first; everyone who already has progress skips this.

@@ -6,6 +6,7 @@ import { applyActivity, levelFromXp, newUserState } from '../lib/gamification'
 import type { Activity } from '../lib/gamification'
 import { clearLegacyProfile, createAccount, deleteAccount, getSession, googleAccount, legacyProfile, loadAccountState, renameAccount, saveAccountState, setSession, usernameOf, usernameTaken, verifyLogin } from '../lib/localAuth'
 import { signInWithGooglePopup } from '../lib/googleSignIn'
+import { keepStorage } from '../lib/remember'
 import { awardXpCloud, claimDailyCloud, loadCloud, recordPuzzleCloud, saveCloud } from '../lib/repo'
 import { claimDaily, milestoneChests, openChest } from '../lib/rewards'
 import { recordPuzzle, puzzleReward } from '../content/puzzles'
@@ -168,6 +169,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       sub.subscription.unsubscribe()
     }
   }, [commit])
+
+  // Once someone is signed in, ask the browser to keep their account and progress for good.
+  useEffect(() => {
+    if (status === 'ready') void keepStorage()
+  }, [status])
 
   // Persist every change: instantly to this browser in local mode, debounced to Supabase in cloud mode.
   useEffect(() => {
