@@ -15,7 +15,6 @@ import { CountUp } from './CountUp'
 import { Wordmark } from './Wordmark'
 import { BoltIcon, ChestIcon, FlameIcon, GemIcon, LeagueIcon, LearnIcon, MoreIcon, PracticeIcon, QuestsIcon, RewardsIcon } from './icons'
 import { Bar, Ring, cx } from './ui'
-import LiquidGlass from 'liquid-glass-react'
 
 interface NavItem { to: string; label: string; icon: (props: { size?: number }) => ReactNode; match: string[] }
 
@@ -238,44 +237,37 @@ function Rail() {
   )
 }
 
+/**
+ * Phones and tablets: a plain bar fixed along the bottom edge, one equal cell per section with
+ * the icon alone. The current section's icon sits in an outlined, tinted box.
+ */
 function TabBar() {
   const { state } = useApp()
   const { pathname } = useLocation()
   const waiting = useRewardWaiting()
-  const items: NavItem[] = [...NAV, { to: '/profile', label: 'Profile', icon: ({ size }) => <Avatar avatar={state.avatar} size={size ?? 24} />, match: PROFILE_MATCH }]
-  // The glass library adds its border and shading layers next to (not inside) its element, so the
-  // whole thing sits in a wrapper that hides on desktop, where the sidebar takes over.
+  const items: NavItem[] = [...NAV, { to: '/profile', label: 'Profile', icon: ({ size }) => <Avatar avatar={state.avatar} size={size ?? 28} />, match: PROFILE_MATCH }]
   return (
-    <div className="lg:hidden">
-    <LiquidGlass
-      className="z-40 w-fit px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-auto"
-      displacementScale={24}
-      blurAmount={0.12}
-      saturation={145}
-      aberrationIntensity={1}
-      elasticity={0}
-      cornerRadius={28}
-      padding="6px"
-      style={{ position: 'fixed', left: '50%', top: 'calc(100% - 58px)', bottom: 'auto', maxWidth: '100%' }}
-    >
-      <nav className="mobile-glass-nav relative flex w-[min(calc(100vw-1.5rem),28rem)] items-stretch gap-1 rounded-[24px] border-2 border-line/70 bg-card/80 p-1.5 shadow-[0_12px_32px_-12px_rgb(23_58_130/0.45)] backdrop-blur-xl" aria-label="Main">
+    <nav className="bottom-tabs fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
+      <ul className="mx-auto flex h-16 max-w-xl items-center justify-around px-2">
         {items.map(({ to, label, icon: Icon, match }) => {
           const on = isActive(match, pathname)
           return (
-            <Link key={to} to={to} aria-label={label} aria-current={on ? 'page' : undefined} className={cx('relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[18px] py-2 text-[10px] font-bold leading-none transition-colors duration-200', on ? 'text-blue' : 'text-mute hover:bg-surface')}>
-              {on && <span className="animate-pop absolute inset-0 rounded-[18px] bg-blue-soft" aria-hidden="true" />}
-              <span key={on ? 'on' : 'off'} className={cx('relative', on ? 'animate-spring' : 'opacity-75')}>
-                <Icon size={24} />
-                {to === '/rewards' && waiting && <Dot className="-right-1.5 -top-1" />}
-              </span>
-              <span className="relative max-w-full truncate">{label}</span>
-              {on && <span className="absolute bottom-0.5 h-1 w-5 rounded-full bg-blue" aria-hidden="true" />}
-            </Link>
+            <li key={to} className="flex flex-1 justify-center">
+              <Link
+                to={to}
+                aria-label={label}
+                title={label}
+                aria-current={on ? 'page' : undefined}
+                className={cx('press relative flex h-12 w-14 items-center justify-center rounded-xl border-2 transition-colors', on ? 'border-blue-line bg-blue-soft' : 'border-transparent hover:bg-surface')}
+              >
+                <Icon size={30} />
+                {to === '/rewards' && waiting && <Dot className="right-2 top-1.5" />}
+              </Link>
+            </li>
           )
         })}
-      </nav>
-    </LiquidGlass>
-    </div>
+      </ul>
+    </nav>
   )
 }
 
@@ -304,7 +296,7 @@ function ToastCard({ toast, onDone }: { toast: Toast; onDone: () => void }) {
 export function Toasts() {
   const { toasts, dismissToast } = useApp()
   return (
-    <div className="pointer-events-none fixed bottom-28 right-4 z-[60] flex flex-col gap-2 lg:bottom-4">
+    <div className="pointer-events-none fixed bottom-20 right-4 z-[60] flex flex-col gap-2 lg:bottom-4">
       {toasts.map((t) => (
         <div key={t.id} className="pointer-events-auto"><ToastCard toast={t} onDone={() => dismissToast(t.id)} /></div>
       ))}
@@ -343,7 +335,7 @@ export function Layout({ rail = false }: { rail?: boolean }) {
             so the rail sits at the right edge and the content grows on wider screens. The left padding
             matches the gap before the rail, so the content is centred between the two. */}
         <div className={cx('flex min-w-0 justify-center', rail ? 'flex-1' : 'w-full max-w-[1008px]')}>
-        <div className={cx('w-full min-w-0 pb-32 lg:pb-12', rail && RAIL_CONTENT_WIDTH)}>
+        <div className={cx('w-full min-w-0 pb-24 lg:pb-12', rail && RAIL_CONTENT_WIDTH)}>
           <StatBar className={cx('sticky top-0 z-30 -mx-4 border-b-2 border-line bg-card/90 px-4 py-2 backdrop-blur-md', rail ? 'xl:hidden' : '', 'lg:static lg:mx-0 lg:justify-end lg:gap-6 lg:border-b-0 lg:bg-transparent lg:px-0 lg:pt-6 lg:backdrop-blur-none')} />
           {syncError && <p className="mt-4 rounded-xl border-2 border-bad bg-bad-soft px-4 py-2.5 text-sm font-bold text-bad-dark" role="alert">Not saved — {syncError}</p>}
           <main className="pt-6">

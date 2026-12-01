@@ -283,5 +283,5 @@ body {
 }
 
 @media (prefers-contrast: more) {
-  .mobile-glass-nav { border-color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
+  .bottom-tabs { border-color: var(--color-ink); }
 }
