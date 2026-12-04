@@ -13,7 +13,9 @@ import type { Toast } from '../state/AppContext'
 import { Avatar } from './Avatar'
 import { CountUp } from './CountUp'
 import { Wordmark } from './Wordmark'
-import { BoltIcon, ChestIcon, FlameIcon, GemIcon, LeagueIcon, LearnIcon, MoreIcon, PracticeIcon, QuestsIcon, RewardsIcon } from './icons'
+import { StreakFlame } from './StreakFlame'
+import { flameLook } from '../lib/flameLook'
+import { BoltIcon, ChestIcon, GemIcon, LeagueIcon, LearnIcon, MoreIcon, PracticeIcon, QuestsIcon, RewardsIcon } from './icons'
 import { Bar, Ring, cx } from './ui'
 
 interface NavItem { to: string; label: string; icon: (props: { size?: number }) => ReactNode; match: string[] }
@@ -145,8 +147,8 @@ export function StatBar({ className }: { className?: string }) {
   return (
     <div className={cx('flex items-center justify-between gap-4', className)}>
       <Link to="/rewards" className="tnum flex items-center gap-2 rounded-xl px-2 py-1.5 text-[15px] font-bold hover:bg-surface" title={`${streak}-day streak`}>
-        <FlameIcon size={26} muted={streak === 0} className={streak > 0 ? 'animate-bob' : undefined} />
-        <CountUp value={streak} showDelta={false} className={streak > 0 ? 'text-flame' : 'text-faint'} />
+        <StreakFlame streak={streak} size={26} className={streak > 0 ? 'animate-bob' : undefined} />
+        <span style={streak > 0 ? { color: flameLook(streak).outer } : undefined}><CountUp value={streak} showDelta={false} className={streak > 0 ? undefined : 'text-faint'} /></span>
       </Link>
       <Link to="/rewards#gems" className="tnum flex items-center gap-2 rounded-xl px-2 py-1.5 text-[15px] font-bold text-blue hover:bg-surface" title="Gems">
         <GemIcon size={26} /><CountUp value={state.gems} />

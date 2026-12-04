@@ -13,6 +13,8 @@
     "verify": "node scripts/verify-content.ts",
     "test:reminders": "node scripts/test-reminders.ts",
     "test:rewards": "node scripts/test-rewards.ts",
+    "test:streak": "node scripts/test-streak-share.ts",
+    "test:badges": "node scripts/test-badges.ts",
     "test:remember": "node scripts/test-remember.ts",
     "preview": "vite preview",
     "test:security": "node scripts/test-security.ts",

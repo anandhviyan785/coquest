@@ -4,8 +4,11 @@ import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AVATAR_EXPRESSIONS, Avatar, fileToAvatar } from '../components/Avatar'
-import { BoltIcon, FlameIcon, LeagueIcon, MedalIcon } from '../components/icons'
+import { BoltIcon, LeagueIcon, MedalIcon } from '../components/icons'
+import { StreakFlame } from '../components/StreakFlame'
 import { MascotAvatar } from '../components/Mascot'
+import { PlayerBadges } from '../components/PlayerBadge'
+import { useBadges } from '../lib/useBadges'
 import { Bar, Button, Modal, cx } from '../components/ui'
 import { COURSES, courseProgress } from '../content'
 import { ACHIEVEMENTS } from '../lib/achievements'
@@ -31,7 +34,8 @@ function Tile({ icon, value, label }: { icon: ReactNode; value: ReactNode; label
 }
 
 export function Profile() {
-  const { state, patch, notify, cloud, signOut } = useApp()
+  const { state, patch, notify, cloud, signOut, userId } = useApp()
+  const badges = useBadges(userId ? [userId] : [])
   const [picking, setPicking] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -68,7 +72,7 @@ export function Profile() {
       </div>
 
       <div className="border-b-2 border-line pb-6 pt-6">
-        <h1 className="truncate text-[26px] font-bold leading-tight text-ink">{state.username}</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h1 className="min-w-0 truncate text-[26px] font-bold leading-tight text-ink">{state.username}</h1><PlayerBadges badges={userId ? badges[userId] : undefined} /></div>
         <p className="text-[15px] text-faint">Level {level}{!cloud && ' · local profile'}</p>
         <p className="mt-2 text-[17px] text-body">Joined {new Date(state.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>
         {courses.length > 0 && (
@@ -82,7 +86,7 @@ export function Profile() {
 
       <h2 className="mb-4 mt-7 text-2xl font-bold text-ink">Statistics</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Tile icon={<FlameIcon size={28} muted={streak === 0} />} value={streak} label="Day streak" />
+        <Tile icon={<StreakFlame streak={streak} size={28} />} value={streak} label="Day streak" />
         <Tile icon={<BoltIcon size={28} />} value={state.xp.toLocaleString()} label="Total XP" />
         <Tile icon={<LeagueIcon size={28} color={league.color} />} value={league.name} label="Current league" />
         <Tile icon={<MedalIcon size={28} />} value={sum.lessons} label="Lessons completed" />

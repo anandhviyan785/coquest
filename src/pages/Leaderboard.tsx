@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Avatar } from '../components/Avatar'
+import { PlayerBadges } from '../components/PlayerBadge'
+import { useBadges } from '../lib/useBadges'
 import { LeagueIcon } from '../components/icons'
 import { LinkButton, Tabs, cx } from '../components/ui'
 import { COURSES, nextStep, stepPath } from '../content'
@@ -73,6 +75,7 @@ export function Leaderboard() {
       cancelled = true
     }
   }, [cloud, unlocked, tab, league.id])
+  const badges = useBadges(rows?.map((r) => r.id) ?? [])
 
   if (!unlocked) {
     const course = COURSES.find((c) => nextStep(c, state.lessons)) ?? COURSES[0]
@@ -112,7 +115,7 @@ export function Leaderboard() {
               <li key={row.id} className={cx('flex items-center gap-5 rounded-xl px-4 py-3', mine && 'bg-blue-soft')}>
                 <span className={cx('tnum w-6 text-center text-[17px] font-bold', i === 0 ? 'text-gold-dark' : i === 1 ? 'text-faint' : i === 2 ? 'text-[#C98A5A]' : 'text-blue')}>{i + 1}</span>
                 <Avatar avatar={row.avatar} size={52} />
-                <span className="min-w-0 flex-1 truncate text-[17px] font-bold text-body">{row.username}</span>
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1"><span className="min-w-0 truncate text-[17px] font-bold text-body">{row.username}</span><PlayerBadges badges={badges[row.id]} /></span>
                 <span className="tnum text-[17px] text-mute">{value.toLocaleString()} XP</span>
               </li>
             )

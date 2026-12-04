@@ -5,7 +5,9 @@ import { Chest } from '../components/Chest'
 import { DailyGoalCard } from '../components/Layout'
 import { LootReveal } from '../components/LootReveal'
 import { Mascot } from '../components/Mascot'
-import { FlameIcon, GemIcon } from '../components/icons'
+import { GemIcon } from '../components/icons'
+import { StreakFlame } from '../components/StreakFlame'
+import { flameLook } from '../lib/flameLook'
 import { Button, cx } from '../components/ui'
 import { ACHIEVEMENTS } from '../lib/achievements'
 import { dayKey, msUntilTomorrow } from '../lib/dates'
@@ -125,9 +127,9 @@ function StreakCard() {
   return (
     <section className="soft-card grid grid-cols-2 gap-4 p-5">
       <div className="flex items-center gap-3">
-        <FlameIcon size={44} muted={streak === 0} className={streak > 0 ? 'animate-bob' : undefined} />
+        <StreakFlame streak={streak} size={44} className={streak > 0 ? 'animate-bob' : undefined} />
         <div>
-          <p className="tnum text-2xl font-extrabold text-flame">{streak}</p>
+          <p className={cx('tnum text-2xl font-extrabold', streak === 0 && 'text-faint')} style={streak > 0 ? { color: flameLook(streak).outer } : undefined}>{streak}</p>
           <p className="text-[13px] font-bold text-mute">day streak</p>
         </div>
       </div>
