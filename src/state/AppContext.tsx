@@ -98,7 +98,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const notify = useCallback((toast: Omit<Toast, 'id'>) => {
     toastId.current += 1
-    setToasts((list) => [...list, { ...toast, id: toastId.current }])
+    // Read the id now: the updater runs later, after other toasts in the same batch have bumped the counter.
+    const id = toastId.current
+    setToasts((list) => [...list, { ...toast, id }])
   }, [])
 
   const dismissToast = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), [])
