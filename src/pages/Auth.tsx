@@ -213,7 +213,7 @@ export function Auth() {
   )
 
   return (
-    <div className="grid min-h-full bg-card lg:grid-cols-[minmax(0,1fr)_minmax(480px,580px)]">
+    <div className="grid min-h-full grid-cols-[minmax(0,1fr)] bg-card lg:grid-cols-[minmax(0,1fr)_minmax(480px,580px)]">
       <BrandPanel />
 
       <main className="flex flex-col justify-center bg-surface/60 px-5 py-8 sm:px-10">
