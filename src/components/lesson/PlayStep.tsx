@@ -25,7 +25,7 @@ const needsInput = (code: string): boolean => /\binput\s*\(|\bcin\s*>>|\bScanner
 function Output({ result, lang }: { result: RunResult; lang: LangId }) {
   const help = result.error ? explainError(lang, result.error) : null
   return (
-    <div className="animate-pop mt-4 rounded-xl border-2 border-line bg-surface px-4 py-3 font-mono text-[14px]" role="status">
+    <div className="animate-pop mt-3 max-h-32 overflow-y-auto rounded-xl border-2 border-line bg-surface px-4 py-2 font-mono text-[14px]" role="status">
       {result.stdout && <pre className="whitespace-pre-wrap text-ink">{result.stdout}</pre>}
       {result.stderr && <pre className="whitespace-pre-wrap text-gold-dark">{result.stderr}</pre>}
       {result.error && <pre className="whitespace-pre-wrap text-bad">{result.error}</pre>}
@@ -73,23 +73,23 @@ export function PlayStep({ lang, code: original, onNext }: { lang: LangId; code:
   return (
     <>
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-center px-4 py-8">
+        <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-center px-4 py-4 sm:py-8">
           <div className="relative flex items-end gap-3">
             {success && ranChanged && <Confetti />}
-            <Mascot expression={face} size={96} className="shrink-0" />
-            <p key={line} className="animate-pop mb-3 rounded-2xl rounded-bl-sm border-2 border-line px-4 py-3 text-[17px] font-bold leading-snug text-ink" role="status">{line}</p>
+            <Mascot expression={face} size={72} className="shrink-0" />
+            <p key={line} className="animate-pop mb-2 rounded-2xl rounded-bl-sm border-2 border-line px-3 py-2 text-[15px] font-bold leading-snug text-ink sm:text-[17px]" role="status">{line}</p>
           </div>
-          <div className="mt-5 flex flex-wrap gap-2" aria-label="Ideas to try">
-            {IDEAS.map((idea) => <span key={idea} className="rounded-full border-2 border-line px-3 py-1 text-[13px] font-semibold text-mute">{idea}</span>)}
+          <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Ideas to try">
+            {IDEAS.map((idea) => <span key={idea} className="shrink-0 rounded-full border-2 border-line px-3 py-1 text-[13px] font-semibold text-mute">{idea}</span>)}
           </div>
-          <div className="mt-4"><CodeEditor lang={lang} value={code} onChange={setCode} height={220} /></div>
+          <div className="mt-3"><CodeEditor lang={lang} value={code} onChange={setCode} height={170} /></div>
           {needsInput(code) && (
-            <label className="mt-4 block">
-              <span className="label mb-2 block text-[13px] text-faint">Input (one line for each time the program asks)</span>
-              <textarea value={stdin} onChange={(e) => setStdin(e.target.value)} rows={2} spellCheck={false} className="w-full resize-none rounded-xl border-2 border-line bg-card px-4 py-2 font-mono text-[14px] text-ink outline-none focus:border-blue-line" />
+            <label className="mt-3 block">
+              <span className="label mb-1 block text-[12px] text-faint">Input (one line for each time the program asks)</span>
+              <textarea value={stdin} onChange={(e) => setStdin(e.target.value)} rows={1} spellCheck={false} className="w-full resize-none rounded-xl border-2 border-line bg-card px-4 py-2 font-mono text-[14px] text-ink outline-none focus:border-blue-line" />
             </label>
           )}
-          <div className="mt-4 flex gap-3">
+          <div className="mt-3 flex gap-3">
             <Button variant="secondary" onClick={run} disabled={busy}>
               {busy ? <LoaderCircle size={16} className="animate-spin" /> : <Play size={16} strokeWidth={3} />}Run
             </Button>

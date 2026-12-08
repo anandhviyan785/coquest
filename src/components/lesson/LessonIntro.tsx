@@ -3,45 +3,42 @@ import type { LucideIcon } from 'lucide-react'
 import type { FlowStep } from '../../lib/lessonFlow'
 import { Mascot } from '../Mascot'
 
-interface Stop { icon: LucideIcon; title: string; detail: string; color: string }
-
-const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`
+interface Stop { icon: LucideIcon; label: string; color: string }
 
 /** The lesson's route, built from its flow, so the learner knows what is coming. */
 const stopsFor = (flow: FlowStep[]): Stop[] => {
-  const ideas = flow.filter((s) => s.kind === 'teach' && s.fresh).length
-  const checks = flow.filter((s) => s.kind === 'question').length
   const has = (kind: FlowStep['kind']) => flow.some((s) => s.kind === kind)
   return [
-    { icon: BookOpen, title: `Learn ${plural(ideas, 'new idea')}`, detail: 'One small bite at a time', color: 'var(--color-blue)' },
-    ...(checks > 0 ? [{ icon: CircleHelp, title: plural(checks, 'quick check'), detail: 'Miss one? You get another go', color: 'var(--color-purple-dark)' }] : []),
-    ...(has('predict') ? [{ icon: Eye, title: 'Predict the output', detail: 'Think like the computer', color: 'var(--color-gold-dark)' }] : []),
-    ...(has('play') ? [{ icon: Play, title: 'Play with real code', detail: 'Change it and run it', color: 'var(--color-green)' }] : []),
-    { icon: Code, title: 'Build it yourself', detail: 'Write your own program', color: 'var(--color-bad)' },
+    { icon: BookOpen, label: 'Learn', color: 'var(--color-blue)' },
+    ...(has('question') ? [{ icon: CircleHelp, label: 'Check', color: 'var(--color-purple-dark)' }] : []),
+    ...(has('predict') ? [{ icon: Eye, label: 'Predict', color: 'var(--color-gold-dark)' }] : []),
+    ...(has('play') ? [{ icon: Play, label: 'Play', color: 'var(--color-green)' }] : []),
+    { icon: Code, label: 'Build', color: 'var(--color-bad)' },
   ]
 }
 
-/** The lesson's opening card: QUEST, the title and a map of what the learner is about to do. */
+/** The lesson's opening card: QUEST greets the learner, then a one-line map of the lesson. Fits a phone screen without scrolling. */
 export function LessonIntro({ eyebrow, title, summary, flow }: { eyebrow: string; title: string; summary: string; flow: FlowStep[] }) {
+  const stops = stopsFor(flow)
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-6">
-      <div className="flex flex-col items-center text-center">
-        <Mascot expression="excited" size={130} float />
-        <p className="label mt-2 text-[13px] text-blue">{eyebrow}</p>
-        <h1 className="mt-1 text-[28px] font-bold leading-tight text-ink">{title}</h1>
-        <p className="mt-2 text-[17px] text-mute">{summary}</p>
+    <div className="mx-auto flex h-full w-full max-w-[560px] flex-col items-center justify-center gap-5 px-4 py-4 text-center">
+      <div className="animate-pop relative rounded-3xl border-2 border-line bg-card px-5 py-3 text-[17px] font-bold text-ink">
+        {summary}
+        <span className="absolute -bottom-[9px] left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-line bg-card" aria-hidden="true" />
       </div>
-      <h2 className="label mb-3 mt-7 text-[13px] text-faint">In this lesson</h2>
-      <ol className="space-y-2.5">
-        {stopsFor(flow).map((stop, i) => (
-          <li key={stop.title} className="animate-rise flex items-center gap-4 rounded-2xl border-2 border-line bg-card px-4 py-3" style={{ animationDelay: `${i * 70}ms` }}>
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in srgb, ${stop.color} 16%, transparent)`, color: stop.color }}>
-              <stop.icon size={22} strokeWidth={2.6} />
+      <Mascot expression="excited" size={150} float />
+      <div>
+        <p className="label text-[13px] text-blue">{eyebrow}</p>
+        <h1 className="mt-1 text-[28px] font-bold leading-tight text-ink">{title}</h1>
+      </div>
+      <ol className="relative flex w-full max-w-[420px] items-start justify-between" aria-label="In this lesson">
+        <span className="absolute left-6 right-6 top-5 h-[3px] rounded-full bg-line" aria-hidden="true" />
+        {stops.map((stop, i) => (
+          <li key={stop.label} className="animate-rise relative flex w-14 flex-col items-center gap-1.5" style={{ animationDelay: `${i * 80}ms` }}>
+            <span className="grid h-10 w-10 place-items-center rounded-full border-2 bg-card" style={{ borderColor: stop.color, color: stop.color }}>
+              <stop.icon size={19} strokeWidth={2.6} />
             </span>
-            <span className="min-w-0">
-              <span className="block text-[16px] font-bold text-ink">{stop.title}</span>
-              <span className="block text-[14px] text-mute">{stop.detail}</span>
-            </span>
+            <span className="label text-[11px] text-mute">{stop.label}</span>
           </li>
         ))}
       </ol>
