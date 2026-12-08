@@ -1,4 +1,4 @@
-import { BarChart3, CalendarCheck, LogOut, Settings as SettingsIcon, Skull, Store, Swords, Target, X } from 'lucide-react'
+import { BarChart3, CalendarCheck, LogOut, Settings as SettingsIcon, Skull, Store, Swords, Target, Ticket, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
@@ -11,6 +11,7 @@ import { canClaimDaily } from '../lib/rewards'
 import { useApp } from '../state/AppContext'
 import type { Toast } from '../state/AppContext'
 import { Avatar } from './Avatar'
+import { RedeemDialog } from './RedeemDialog'
 import { CountUp } from './CountUp'
 import { Wordmark } from './Wordmark'
 import { StreakFlame } from './StreakFlame'
@@ -73,6 +74,7 @@ function useDismiss(open: boolean, close: () => void, popupRef?: RefObject<HTMLD
 function MoreMenu() {
   const { signOut, notify } = useApp()
   const [open, setOpen] = useState(false)
+  const [redeeming, setRedeeming] = useState(false)
   const location = useLocation()
   const popupRef = useRef<HTMLDivElement>(null)
   const ref = useDismiss(open, () => setOpen(false), popupRef)
@@ -90,11 +92,15 @@ function MoreMenu() {
               <Icon size={18} strokeWidth={2.4} />{label}
             </NavLink>
           ))}
+          <button role="menuitem" onClick={() => { setOpen(false); setRedeeming(true) }} className="label flex w-full items-center gap-3 border-t-2 border-line px-5 py-3 text-[13px] text-mute hover:bg-surface">
+            <Ticket size={18} strokeWidth={2.4} />Redeem code
+          </button>
           <button role="menuitem" onClick={() => signOut().catch((err: unknown) => notify({ kind: 'error', title: 'Could not sign out', body: err instanceof Error ? err.message : undefined }))} className="label flex w-full items-center gap-3 border-t-2 border-line px-5 py-3 text-[13px] text-mute hover:bg-surface">
             <LogOut size={18} strokeWidth={2.4} />Sign out
           </button>
         </div>
       )}
+      <RedeemDialog open={redeeming} onClose={() => setRedeeming(false)} />
     </div>
   )
 }

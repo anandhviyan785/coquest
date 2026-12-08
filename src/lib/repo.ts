@@ -16,6 +16,7 @@ export const hydrate = (raw: unknown, fallbackName: string): UserState => {
     chests: Array.isArray(saved.chests) ? saved.chests : [],
     puzzles: saved.puzzles ?? {},
     gemLog: Array.isArray(saved.gemLog) ? saved.gemLog : [],
+    redeemed: Array.isArray(saved.redeemed) ? saved.redeemed.filter((h): h is string => typeof h === 'string') : [],
     // Anyone who already had saved progress before the welcome flow existed skips it.
     onboarded: saved.onboarded ?? true,
   }

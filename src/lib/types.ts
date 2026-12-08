@@ -118,6 +118,8 @@ export interface UserState {
   puzzles: Record<string, PuzzleResult>
   /** Every gem earned or spent, newest first. */
   gemLog: GemTx[]
+  /** Hashes of redeem codes this account has used, so each works once. */
+  redeemed: string[]
 }
 
 export type Rarity = 'rare' | 'epic' | 'legendary'

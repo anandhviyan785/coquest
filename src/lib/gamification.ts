@@ -256,4 +256,5 @@ export const newUserState = (username: string): UserState => ({
   chests: [],
   puzzles: {},
   gemLog: [],
+  redeemed: [],
 })
