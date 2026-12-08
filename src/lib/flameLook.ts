@@ -1,8 +1,8 @@
 /**
  * Flame evolution: how the streak flame (and its background) looks at each streak length.
- * Up to 13 days it is the normal orange fire. From 14 days it grows, sparks lightning bolts,
- * and cools from orange through violet to blue, reaching the bluest flame at 365 days.
- * The celebration background cools with it, from sunset orange to deep blue.
+ * Up to 6 days it is the normal orange fire. From day 7 it grows bigger day by day, crackles with
+ * lightning that builds up all the way to 365 days, and cools from orange through violet to blue.
+ * The streak background is always blue, deepening as the streak grows.
  */
 
 /** Shapes shared by the on-screen flame and the story card (32 x 32 box). */
@@ -20,12 +20,16 @@ export const boltAngle = (i: number, n: number): number => {
 }
 
 /** The streak where the flame starts to evolve. */
-export const EVOLVE_FROM = 14
+export const EVOLVE_FROM = 7
 /** The streak with the biggest, bluest flame. */
 export const MAX_FLAME_DAYS = 365
 /** How much bigger the flame is at MAX_FLAME_DAYS than a normal one. */
-const MAX_EXTRA_SCALE = 0.6
-/** How far along the colour path the flame jumps on day 14, so the change is visible straight away. */
+const MAX_EXTRA_SCALE = 0.9
+/** The flame grows a little on day 7 straight away, so the change is visible. */
+const FIRST_GROWTH = 0.06
+/** Lightning crackles around the flame: one on day 7, up to MAX_CRACKLES at 365 days. */
+const MAX_CRACKLES = 8
+/** How far along the colour path the flame jumps on day 7, so the change is visible straight away. */
 const FIRST_STEP = 0.08
 /** Where the colour reaches the violet and blue stops (see OUTER_STOPS). */
 const VIOLET_FROM = 110
@@ -34,13 +38,13 @@ const BLUE_FROM = 238
 /** Flame colours along the way from normal fire to the bluest flame. */
 const OUTER_STOPS = ['#FF9600', '#A764FF', '#4C7DFF', '#1E4FFF'] as const
 const INNER_STOPS = ['#FFC800', '#E6D4FF', '#BFE0FF', '#A8F0FF'] as const
-/** Story-card background (top, middle, bottom) along the same path. */
-const SKY_TOP = ['#FFB300', '#B57BFF', '#5C9BFF', '#3D8BFF'] as const
-const SKY_MID = ['#FF7A00', '#8E4BE8', '#2F6BEF', '#1440D8'] as const
-const SKY_BOTTOM = ['#FF3D5A', '#5A2BB8', '#1B3AA8', '#0A1F7A'] as const
+/** Streak background (top, middle, bottom): always blue, from bright sky blue to deep electric navy. */
+const SKY_TOP = ['#5AB4FF', '#3D8BFF', '#2F6BFF'] as const
+const SKY_MID = ['#2470E8', '#1A55D9', '#1440D8'] as const
+const SKY_BOTTOM = ['#17398F', '#0F2A7A', '#081A5E'] as const
 
-/** Lightning bolts by streak: a few at 14 days, more as it grows. */
-const BOLT_STEPS: ReadonlyArray<readonly [days: number, bolts: number]> = [[365, 6], [180, 5], [100, 4], [30, 3], [14, 2]]
+/** Lightning bolts by streak: one on day 7, more as it grows. */
+const BOLT_STEPS: ReadonlyArray<readonly [days: number, bolts: number]> = [[365, 7], [250, 6], [180, 5], [100, 4], [30, 3], [14, 2], [7, 1]]
 
 export interface FlameLook {
   /** True from EVOLVE_FROM days: the flame has started to change. */
@@ -51,6 +55,8 @@ export interface FlameLook {
   outer: string
   inner: string
   bolts: number
+  /** Small lightning crackles flickering around the flame, from day 7. */
+  crackles: number
   /** Story-card background gradient, top to bottom. */
   sky: readonly [string, string, string]
   /** Short name for the stage, used for screen readers. */
@@ -90,11 +96,12 @@ export const flameLook = (streak: number): FlameLook => {
   return {
     evolved: streak >= EVOLVE_FROM,
     heat,
-    scale: 1 + heat * MAX_EXTRA_SCALE,
+    scale: streak < EVOLVE_FROM ? 1 : 1 + FIRST_GROWTH + heat * (MAX_EXTRA_SCALE - FIRST_GROWTH),
     outer: mixStops(OUTER_STOPS, tint),
     inner: mixStops(INNER_STOPS, tint),
     bolts: BOLT_STEPS.find(([days]) => streak >= days)?.[1] ?? 0,
-    sky: [mixStops(SKY_TOP, tint), mixStops(SKY_MID, tint), mixStops(SKY_BOTTOM, tint)],
+    crackles: streak < EVOLVE_FROM ? 0 : 1 + Math.round(heat * (MAX_CRACKLES - 1)),
+    sky: [mixStops(SKY_TOP, heat), mixStops(SKY_MID, heat), mixStops(SKY_BOTTOM, heat)],
     stage: stageName(streak),
   }
 }

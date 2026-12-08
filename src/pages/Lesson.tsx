@@ -16,7 +16,7 @@ import { Workbench } from '../components/Workbench'
 import type { CheckSummary } from '../components/Workbench'
 import { findLesson, isUnlocked, nextStep, stepPath, stepTitle } from '../content'
 import { XP, gemsForXp, liveStreak } from '../lib/gamification'
-import { extendsStreakToday } from '../lib/streakShare'
+import { lastStreakCelebration, markStreakCelebrated, shouldCelebrateStreak } from '../lib/streakShare'
 import { buildFlow, comboMessage, nudgeFor, praiseFor, withReview } from '../lib/lessonFlow'
 import type { FlowStep } from '../lib/lessonFlow'
 import { canExecute, compilerConfigured, needsCompiler } from '../lib/runner'
@@ -49,7 +49,7 @@ export function LessonPage() {
   const [flow, setFlow] = useState<FlowStep[]>(() => (ref ? flowFor(ref) : []))
   const [streak, setStreak] = useState<Streak>({ run: 0, count: 0 })
   const [solved, setSolved] = useState(false)
-  const [summary, setSummary] = useState<{ xp: number; accuracy: number; perfect: boolean; first: boolean; streakUp: boolean } | null>(null)
+  const [summary, setSummary] = useState<{ xp: number; accuracy: number; perfect: boolean; first: boolean; lastCelebrated: string | null } | null>(null)
   const [celebrating, setCelebrating] = useState(false)
   const startedAt = useRef(0)
   const credited = useRef(false)
@@ -98,8 +98,8 @@ export function LessonPage() {
     const xp = first ? XP.lesson + (perfect ? XP.perfectBonus : 0) : XP.lessonReplay
     const seconds = Math.min((Date.now() - startedAt.current) / 1000, MAX_TRACKED_SECONDS)
     const previous = state.lessons[lesson.id]
-    // Read before earning: the first activity of the day is the one that moves the streak on.
-    const streakUp = extendsStreakToday(state.lastActive)
+    // Read before marking: the streak screen shows after the first lesson of each day, from day 2 on.
+    const lastCelebrated = lastStreakCelebration()
     const result = earn(
       { xp, kind: 'lesson', award: { kind: 'lesson', ref: lesson.id, perfect: first && perfect }, title: lesson.title, lang: course.id, seconds, lessons: first ? 1 : 0, correct: next.correct, attempts: next.attempts },
       (s) => ({
@@ -111,7 +111,7 @@ export function LessonPage() {
       }),
     )
     reward(result)
-    setSummary({ xp: result.xp, accuracy, perfect, first, streakUp })
+    setSummary({ xp: result.xp, accuracy, perfect, first, lastCelebrated })
   }
 
   const upNext = nextStep(course, { ...state.lessons, [lesson.id]: true })
@@ -209,8 +209,8 @@ export function LessonPage() {
           </div>
           <LessonFooter>
             <LinkButton to={`/learn/${course.id}`} variant="secondary" size="lg" className="w-full sm:w-auto">Back to the path</LinkButton>
-            {summary.streakUp
-              ? <Button size="lg" className="w-full sm:w-[150px]" onClick={() => setCelebrating(true)}>Continue</Button>
+            {shouldCelebrateStreak(liveStreak(state), summary.lastCelebrated)
+              ? <Button size="lg" className="w-full sm:w-[150px]" onClick={() => { markStreakCelebrated(); setCelebrating(true) }}>Continue</Button>
               : upNext ? <Button size="lg" className="w-full sm:w-auto" onClick={() => navigate(stepPath(upNext))}>Next: {stepTitle(upNext)}</Button> : <span />}
           </LessonFooter>
         </>

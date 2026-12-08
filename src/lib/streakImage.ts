@@ -19,6 +19,15 @@ const BOLT_REACH_Y = 0.36
 const CONFETTI_COLORS = ['#FFFFFF', '#FFC800', '#CE82FF', '#58CC02', '#1CB0F6']
 const CONFETTI_COUNT = 140
 const RAY_COUNT = 16
+/** Lightning crackles beside the flame, from day 7: kept to the sides so they never touch the title. */
+const CRACKLE_PTS: ReadonlyArray<readonly [number, number]> = [[6, 0], [2.5, 8], [8, 10.5], [3.5, 18], [7, 24]]
+const CRACKLE_HEIGHT = 0.15
+const CRACKLE_REACH_X = 0.5
+const CRACKLE_REACH_Y = 0.34
+const CRACKLE_SPREAD = 0.9
+const CRACKLE_GLOW = '#8FD3FF'
+/** Soft light circles drifting in the sky. */
+const BOKEH: ReadonlyArray<readonly [x: number, y: number, r: number]> = [[150, 420, 90], [930, 360, 120], [880, 980, 70], [190, 1120, 110], [540, 1640, 160]]
 
 export interface StoryCard { streak: number; cheer: string; week: WeekDay[]; username: string; mascot?: SVGSVGElement | null }
 
@@ -35,6 +44,18 @@ const drawBackground = (ctx: CanvasRenderingContext2D, look: FlameLook) => {
   sky.addColorStop(1, look.sky[2])
   ctx.fillStyle = sky
   ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT)
+  const glow = ctx.createRadialGradient(STORY_WIDTH / 2, 560, 0, STORY_WIDTH / 2, 560, 620)
+  glow.addColorStop(0, 'rgba(255,255,255,0.42)')
+  glow.addColorStop(0.45, 'rgba(255,255,255,0.16)')
+  glow.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = glow
+  ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT)
+  for (const [x, y, r] of BOKEH) {
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(255,255,255,0.07)'
+    ctx.fill()
+  }
   ctx.save()
   ctx.translate(STORY_WIDTH / 2, 760)
   ctx.fillStyle = 'rgba(255,255,255,0.12)'
@@ -78,14 +99,15 @@ const drawFlame = (ctx: CanvasRenderingContext2D, look: FlameLook) => {
   const left = STORY_WIDTH / 2 - size / 2
   const top = FLAME_BASE_Y - size * FLAME_BASE_SHARE
   ctx.save()
-  ctx.shadowColor = look.evolved ? look.outer : 'rgba(120, 20, 0, 0.35)'
-  ctx.shadowBlur = look.evolved ? 60 + 60 * look.heat : 4
-  ctx.shadowOffsetY = look.evolved ? 0 : 10
+  ctx.shadowColor = look.evolved ? look.outer : 'rgba(255, 200, 80, 0.9)'
+  ctx.shadowBlur = look.evolved ? 70 + 70 * look.heat : 50
+  ctx.shadowOffsetY = 0
   drawShape(ctx, FLAME_OUTER, left, top, size, '#FFFFFF')
   ctx.restore()
   drawShape(ctx, FLAME_INNER, left, top, size, look.inner)
   const cx = STORY_WIDTH / 2
   const cy = top + size / 2
+  drawCrackles(ctx, look, cx, cy, size)
   for (let i = 0; i < look.bolts; i++) {
     const angle = boltAngle(i, look.bolts)
     const x = cx + Math.cos(angle) * size * BOLT_REACH_X - BOLT_SIZE / 2
@@ -100,6 +122,34 @@ const drawFlame = (ctx: CanvasRenderingContext2D, look: FlameLook) => {
     const bolt = new Path2D(BOLT_PATH)
     ctx.fill(bolt)
     ctx.stroke(bolt)
+    ctx.restore()
+  }
+}
+
+/** Little zig-zags of lightning on both sides of the flame, more as the streak grows. */
+const drawCrackles = (ctx: CanvasRenderingContext2D, look: FlameLook, cx: number, cy: number, size: number) => {
+  const perSide = Math.ceil(look.crackles / 2)
+  const scale = (size * CRACKLE_HEIGHT) / 24
+  for (let i = 0; i < look.crackles; i++) {
+    const right = i % 2 === 0
+    const step = Math.floor(i / 2)
+    const t = perSide <= 1 ? 0 : step / (perSide - 1) - 0.5
+    const side = t * CRACKLE_SPREAD
+    const angle = right ? side : Math.PI - side
+    ctx.save()
+    ctx.translate(cx + Math.cos(angle) * size * CRACKLE_REACH_X, cy + Math.sin(angle) * size * CRACKLE_REACH_Y)
+    ctx.rotate(angle + Math.PI / 2)
+    ctx.scale(scale, scale)
+    ctx.translate(-5, -12)
+    ctx.strokeStyle = '#FFFFFF'
+    ctx.lineWidth = 2.2
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.shadowColor = CRACKLE_GLOW
+    ctx.shadowBlur = 18
+    ctx.beginPath()
+    CRACKLE_PTS.forEach(([x, y], k) => (k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)))
+    ctx.stroke()
     ctx.restore()
   }
 }
@@ -122,6 +172,10 @@ const drawText = (ctx: CanvasRenderingContext2D, text: string, y: number, size: 
 const drawWeek = (ctx: CanvasRenderingContext2D, week: WeekDay[], y: number, look: FlameLook) => {
   const gap = 128
   const start = STORY_WIDTH / 2 - (gap * (week.length - 1)) / 2
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'
+  ctx.beginPath()
+  ctx.roundRect(70, y - 76, STORY_WIDTH - 140, 200, 48)
+  ctx.fill()
   week.forEach((day, i) => {
     const x = start + gap * i
     ctx.beginPath()
@@ -162,7 +216,8 @@ export const drawStreakCard = async (card: StoryCard): Promise<Blob> => {
   if (!ctx) throw new Error('Your browser cannot draw images here.')
   const look = flameLook(card.streak)
   drawBackground(ctx, look)
-  drawText(ctx, 'coquest', 190, 76, '#FFFFFF', 900)
+  pill(ctx, STORY_WIDTH / 2 - 150, 56, 300, 96, 'rgba(255,255,255,0.18)')
+  drawText(ctx, 'coquest', 126, 64, '#FFFFFF', 900)
   drawFlame(ctx, look)
   ctx.save()
   ctx.shadowColor = 'rgba(0, 0, 0, 0.28)'
@@ -170,12 +225,13 @@ export const drawStreakCard = async (card: StoryCard): Promise<Blob> => {
   drawText(ctx, String(card.streak), 1080, card.streak >= 100 ? 300 : 360, '#FFFFFF', 900)
   ctx.restore()
   pill(ctx, STORY_WIDTH / 2 - 260, 1130, 520, 104, '#FFFFFF')
-  drawText(ctx, 'DAY STREAK!', 1202, 58, look.evolved ? look.outer : '#FF6A00', 900)
-  drawText(ctx, card.cheer, 1330, 44, '#FFFFFF', 700)
-  drawWeek(ctx, card.week, 1470, look)
+  drawText(ctx, 'DAY STREAK!', 1202, 58, look.evolved ? look.outer : '#2470E8', 900)
+  if (look.evolved) drawText(ctx, look.stage.toUpperCase(), 1278, 34, 'rgba(255,255,255,0.85)', 900)
+  drawText(ctx, card.cheer, look.evolved ? 1350 : 1330, 44, '#FFFFFF', 700)
+  drawWeek(ctx, card.week, 1480, look)
   if (card.mascot) {
     const quest = await svgToImage(card.mascot)
-    ctx.drawImage(quest, STORY_WIDTH - 380, 1560, 300, 300)
+    ctx.drawImage(quest, STORY_WIDTH - 360, 1622, 280, 280)
   }
   ctx.textAlign = 'left'
   ctx.font = `800 40px ${FONT}`

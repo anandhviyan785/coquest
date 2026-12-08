@@ -17,6 +17,7 @@
     "test:badges": "node scripts/test-badges.ts",
     "test:remember": "node scripts/test-remember.ts",
     "test:lessons": "node scripts/test-lesson-flow.ts",
+    "test:reminder-copy": "node scripts/test-reminder-copy.ts",
     "preview": "vite preview",
     "test:security": "node scripts/test-security.ts",
     "test:xp": "node scripts/gen-xp-catalog.ts --check && node scripts/test-xp.ts",

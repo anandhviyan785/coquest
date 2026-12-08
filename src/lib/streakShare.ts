@@ -11,6 +11,35 @@ export interface WeekDay { key: string; label: string; lit: boolean; today: bool
 /** True when an activity now would be the first of the day, so it moves the streak on. */
 export const extendsStreakToday = (lastActive: string | null, today: string = dayKey()): boolean => lastActive !== today
 
+/** The streak screen starts on day 2: a 1-day "streak" is just the first day. */
+export const MIN_CELEBRATED_STREAK = 2
+
+/**
+ * From day 2 on, the first lesson finished each day shows the streak screen, however long the streak.
+ * Once a day only, so a puzzle or a second lesson does not show it again.
+ */
+export const shouldCelebrateStreak = (streak: number, lastCelebrated: string | null, today: string = dayKey()): boolean =>
+  streak >= MIN_CELEBRATED_STREAK && lastCelebrated !== today
+
+const CELEBRATED_KEY = 'pyquest:v1:streak-celebrated'
+
+/** The day the streak screen last showed, or null. */
+export const lastStreakCelebration = (): string | null => {
+  try {
+    return localStorage.getItem(CELEBRATED_KEY)
+  } catch {
+    return null
+  }
+}
+
+export const markStreakCelebrated = (day: string = dayKey()): void => {
+  try {
+    localStorage.setItem(CELEBRATED_KEY, day)
+  } catch (err) {
+    console.error('Could not remember the streak celebration', err)
+  }
+}
+
 /** The last seven days ending today, lit for each day inside the current streak. */
 export const streakWeek = (streak: number, today: string = dayKey()): WeekDay[] =>
   Array.from({ length: WEEK_LENGTH }, (_, i) => {

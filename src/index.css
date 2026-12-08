@@ -366,3 +366,15 @@ body {
 .flame-aura { animation: flame-aura 2.4s ease-in-out infinite; }
 @keyframes flame-aura { 0%, 100% { transform: scale(0.92); opacity: 0.75; } 50% { transform: scale(1.08); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .bolt-zap, .flame-aura { animation: none; } }
+
+/* Streak flame: lightning crackles from day 7, and the tap-to-flare interaction on the streak screen. */
+.flame-crackle { opacity: 0; animation: flame-crackle 1.6s steps(1) infinite; }
+@keyframes flame-crackle { 0% { opacity: 0; } 8% { opacity: 1; } 13% { opacity: 0.25; } 18% { opacity: 1; } 26%, 100% { opacity: 0; } }
+.flame-flare { animation: flame-flare 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes flame-flare { 0% { transform: scale(1); filter: brightness(1); } 35% { transform: scale(1.3); filter: brightness(1.5); } 100% { transform: scale(1); filter: brightness(1); } }
+.flame-spark { animation: flame-spark 0.8s ease-out forwards; }
+@keyframes flame-spark { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }
+.sky-flash { animation: sky-flash 0.4s ease-out forwards; }
+@keyframes sky-flash { 0% { opacity: 0.5; } 100% { opacity: 0; } }
+.flame-tilt { transition: transform 0.25s ease-out; }
+@media (prefers-reduced-motion: reduce) { .flame-crackle { animation: none; opacity: 0.8; } .flame-tilt { transition: none; } }
