@@ -199,6 +199,51 @@ body {
 @keyframes q-sway { 0%, 100% { transform: translateX(0) rotate(-3deg); } 50% { transform: translateX(6px) rotate(3deg); } }
 @keyframes q-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 
+/* Idle life on every screen: QUEST blinks and flicks its fin now and then, and its z's drift up. */
+.q-blink { transform-box: fill-box; transform-origin: center; animation: q-blink 4.6s ease-in-out infinite; }
+.q-fin { transform-box: view-box; transform-origin: 108px 46px; animation: q-fin 5.2s ease-in-out infinite; }
+.q-zzz { animation: q-zzz 2.4s ease-in-out infinite; }
+/* Reactions: pop in, dance, twirl, shake its head, glance around, and talk. */
+.q-enter { animation: q-enter 0.65s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.q-dance { animation: q-dance 0.9s ease-in-out infinite; }
+.q-spin { animation: q-spin 2s ease-in-out infinite; }
+.q-shake { animation: q-shake 0.7s ease-in-out 2; }
+.q-ponder { animation: q-tilt 3.4s ease-in-out infinite; }
+.q-glance { animation: q-glance 2.8s ease-in-out infinite; }
+.q-chat { animation: q-nod 0.8s ease-in-out 2; }
+.q-talk { transform-box: fill-box; transform-origin: 50% 0; animation: q-talk 0.22s ease-in-out 8 alternate; }
+
+@keyframes q-blink { 0%, 91%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.08); } }
+@keyframes q-fin { 0%, 72%, 100% { transform: rotate(0); } 78% { transform: rotate(-14deg); } 84% { transform: rotate(9deg); } 90% { transform: rotate(-4deg); } }
+@keyframes q-zzz { 0% { transform: translate(0, 6px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(6px, -10px); opacity: 0; } }
+@keyframes q-enter {
+  0% { transform: translateY(40px) scale(0.3); opacity: 0; }
+  55% { transform: translateY(-8px) scale(1.08, 0.94); opacity: 1; }
+  75% { transform: translateY(0) scale(0.96, 1.05); }
+  100% { transform: none; }
+}
+@keyframes q-dance {
+  0%, 100% { transform: translateX(-6px) rotate(-7deg); }
+  25%, 75% { transform: translateY(-10px) rotate(0); }
+  50% { transform: translateX(6px) rotate(7deg); }
+}
+@keyframes q-spin {
+  0%, 56%, 100% { transform: translateY(0) scaleX(1); }
+  10% { transform: translateY(-14px) scaleX(0.1); }
+  20% { transform: translateY(-22px) scaleX(-1); }
+  30% { transform: translateY(-14px) scaleX(0.1); }
+  42% { transform: translateY(0) scaleX(1); }
+  48% { transform: scale(1.06, 0.94); }
+}
+@keyframes q-shake {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: translateX(-4px) rotate(-7deg); }
+  45% { transform: translateX(4px) rotate(7deg); }
+  70% { transform: translateX(-2px) rotate(-3deg); }
+}
+@keyframes q-glance { 0%, 100% { transform: translate(0, 0); } 20%, 40% { transform: translate(-5px, -2px); } 60%, 80% { transform: translate(5px, -2px); } }
+@keyframes q-talk { from { transform: scaleY(1); } to { transform: scaleY(0.35); } }
+
 /* A notification bell that rings, and confetti that bursts outwards. */
 .bell-ring { transform-origin: 50% 0; animation: bell-ring 1.6s ease-in-out infinite; }
 @keyframes bell-ring {

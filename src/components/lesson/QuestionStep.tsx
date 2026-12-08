@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Question } from '../../lib/types'
 import { Confetti } from '../Confetti'
 import { Mascot } from '../Mascot'
+import type { Motion } from '../Mascot'
 import { Button, Code, ScreenFooter, cx } from '../ui'
 import { useContinueKey } from './TeachStep'
 
@@ -105,6 +106,8 @@ export function QuestionStep({ question, review, praise, nudge, combo, onAnswere
   const after = rest.join(typed.trim() || '___')
   const answerText = question.type === 'choice' ? question.options[question.answer] : question.answers[0]
   const face = verdict === null ? 'thinking' : verdict === 'right' ? (combo ? 'victorious' : 'happy') : verdict === 'retry' ? 'determined' : 'disappointed'
+  // Glances around while you think, dances when you get it (twirls on a combo), shakes its head when you miss.
+  const motion: Motion = verdict === null ? 'look' : verdict === 'right' ? (combo ? 'spin' : 'dance') : 'shake'
 
   return (
     <>
@@ -112,7 +115,7 @@ export function QuestionStep({ question, review, praise, nudge, combo, onAnswere
         <div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-8">
           {review && <p className="label mb-3 inline-block rounded-lg bg-purple/15 px-2.5 py-1 text-[12px] text-purple-dark">Let's try this one again</p>}
           <div className="flex items-end gap-3">
-            <Mascot expression={face} size={96} className="shrink-0" />
+            <Mascot key={verdict ?? 'ask'} expression={face} motion={motion} size={96} className="shrink-0" />
             <h1 className="relative mb-3 rounded-2xl border-2 border-line px-4 py-3 text-[19px] font-bold leading-snug text-ink">{question.prompt}</h1>
           </div>
           {question.type === 'choice' ? (

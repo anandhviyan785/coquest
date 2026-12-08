@@ -196,7 +196,7 @@ export function PuzzlePage() {
       </div>
       <section className={cx('soft-card p-5', feedback === 'wrong' && 'animate-shake')}>
         <div className="mb-4 flex items-start gap-3">
-          <Mascot expression={feedback === 'wrong' ? 'disappointed' : feedback === 'right' ? 'excited' : 'thinking'} size={58} motion={feedback === 'right' ? 'jump' : 'tilt'} />
+          <Mascot expression={feedback === 'wrong' ? 'disappointed' : feedback === 'right' ? 'excited' : 'thinking'} size={58} motion={feedback === 'right' ? 'jump' : feedback === 'wrong' ? 'shake' : 'look'} />
           <div>
             <h1 className="text-xl font-extrabold text-ink">{puzzle.title}</h1>
             <p className="text-[15px] text-body">{puzzle.prompt}</p>

@@ -26,7 +26,7 @@ export function LessonIntro({ eyebrow, title, summary, flow }: { eyebrow: string
         {summary}
         <span className="absolute -bottom-[9px] left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-line bg-card" aria-hidden="true" />
       </div>
-      <Mascot expression="excited" size={150} float />
+      <Mascot expression="excited" size={150} float enter motion="wave" />
       <div>
         <p className="label text-[13px] text-blue">{eyebrow}</p>
         <h1 className="mt-1 text-[28px] font-bold leading-tight text-ink">{title}</h1>

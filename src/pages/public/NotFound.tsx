@@ -10,7 +10,7 @@ export function NotFoundBody({ home = '/' }: { home?: string }) {
   useSeo({ title: 'Page not found | CoQuest', description: 'This page does not exist.', path: '/404', noindex: true })
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col items-center px-5 py-16 text-center">
-      <Mascot expression="thinking" motion="tilt" size={150} />
+      <Mascot expression="thinking" motion="look" enter size={150} />
       <p className="label mt-6 text-[13px] text-faint">Error 404</p>
       <h1 className="mt-2 text-[32px] font-extrabold tracking-tight text-ink">This quest path does not exist</h1>
       <p className="mt-3 text-[17px] leading-relaxed text-mute">QUEST looked everywhere, but the page you wanted is not here. It may have moved, or the address may have a typo.</p>

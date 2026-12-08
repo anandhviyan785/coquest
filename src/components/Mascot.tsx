@@ -38,7 +38,7 @@ const INK = '#0B1533'
 const EYES = [76, 124] as const
 const EYE_Y = 100
 
-function EyeShape({ kind, cx, look, clip }: { kind: Eye; cx: number; look: [number, number]; clip: string }) {
+function EyeShape({ kind, cx, look, clip, glance }: { kind: Eye; cx: number; look: [number, number]; clip: string; glance: boolean }) {
   if (kind === 'happy') {
     return <path d={`M${cx - 15} ${EYE_Y + 4} Q${cx} ${EYE_Y - 14} ${cx + 15} ${EYE_Y + 4}`} stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />
   }
@@ -51,13 +51,16 @@ function EyeShape({ kind, cx, look, clip }: { kind: Eye; cx: number; look: [numb
   const px = cx + look[0]
   const py = EYE_Y + 1 + look[1]
   return (
-    <g>
+    <g className="q-blink">
       <ellipse cx={cx} cy={EYE_Y} rx={rx} ry={ry} fill="#F8FAFC" />
       <g clipPath={`url(#${clip})`}>
-        <circle cx={px} cy={py} r={wide ? 12.5 : 11.5} fill="#0891B2" />
-        <circle cx={px} cy={py} r={wide ? 8.5 : 7.5} fill={INK} />
-        <circle cx={px - 4} cy={py - 5} r={wide ? 4.6 : 3.8} fill="#FFFFFF" />
-        <circle cx={px + 4.5} cy={py + 4} r="1.7" fill="#FFFFFF" opacity="0.85" />
+        {/* Pupils dart side to side while QUEST looks around. */}
+        <g className={glance ? 'q-glance' : undefined}>
+          <circle cx={px} cy={py} r={wide ? 12.5 : 11.5} fill="#0891B2" />
+          <circle cx={px} cy={py} r={wide ? 8.5 : 7.5} fill={INK} />
+          <circle cx={px - 4} cy={py - 5} r={wide ? 4.6 : 3.8} fill="#FFFFFF" />
+          <circle cx={px + 4.5} cy={py + 4} r="1.7" fill="#FFFFFF" opacity="0.85" />
+        </g>
         {kind === 'droopy' && <rect x={cx - 20} y={EYE_Y - 24} width="40" height="21" fill="#2459DE" />}
       </g>
       {kind === 'droopy' && (
@@ -118,10 +121,24 @@ function Arm({ side, angle, fill, swing }: { side: 'left' | 'right'; angle: numb
   )
 }
 
-/** Whole-character movement, defined in index.css. Independent of the facial expression. */
-export type Motion = 'wave' | 'jump' | 'tilt' | 'nod' | 'sway' | 'pump' | 'float'
+/**
+ * Whole-character movement, defined in index.css. Independent of the facial expression.
+ * dance: side-to-side hop with arms pumping. spin: a happy twirl. shake: shakes its head "not quite".
+ * look: eyes dart around while it ponders. talk: mouth moves and head bobs, as if speaking.
+ */
+export type Motion = 'wave' | 'jump' | 'tilt' | 'nod' | 'sway' | 'pump' | 'float' | 'dance' | 'spin' | 'shake' | 'look' | 'talk'
 
-const MOTION_CLASS: Partial<Record<Motion, string>> = { jump: 'q-jump', tilt: 'q-tilt', nod: 'q-nod', sway: 'q-sway', float: 'q-float' }
+const MOTION_CLASS: Partial<Record<Motion, string>> = {
+  jump: 'q-jump', tilt: 'q-tilt', nod: 'q-nod', sway: 'q-sway', float: 'q-float',
+  dance: 'q-dance', spin: 'q-spin', shake: 'q-shake', look: 'q-ponder', talk: 'q-chat',
+}
+
+function armsFor(motion: Motion | undefined, pose: Pose): [number, number] {
+  if (motion === 'wave') return [8, 135]
+  if (motion === 'pump' || motion === 'dance') return [95, 95]
+  if (motion === 'spin') return [150, 150]
+  return pose.arms
+}
 
 interface MascotProps {
   expression?: Expression
@@ -131,12 +148,15 @@ interface MascotProps {
   float?: boolean
   /** An animation for the welcome flow and celebrations. Off by default. */
   motion?: Motion
+  /** Pop in with a squash-and-stretch bounce when QUEST first appears. */
+  enter?: boolean
 }
 
-export function Mascot({ expression = 'curious', size = 160, className = '', float = false, motion }: MascotProps) {
+export function Mascot({ expression = 'curious', size = 160, className = '', float = false, motion, enter = false }: MascotProps) {
   const uid = useId().replace(/:/g, '')
   const pose = POSES[expression]
-  const arms: [number, number] = motion === 'wave' ? [8, 135] : motion === 'pump' ? [95, 95] : pose.arms
+  const arms = armsFor(motion, pose)
+  const pumping = motion === 'pump' || motion === 'dance'
   const id = (name: string) => `${name}-${uid}`
 
   return (
@@ -172,6 +192,7 @@ export function Mascot({ expression = 'curious', size = 160, className = '', flo
 
       <ellipse cx="100" cy="198" rx="50" ry="6.5" fill="#000" opacity="0.32" />
 
+      <g className={enter ? 'q-motion q-enter' : undefined}>
       <g className={motion && MOTION_CLASS[motion] ? `q-motion ${MOTION_CLASS[motion]}` : undefined}>
       <g transform={`rotate(${pose.tilt} 100 180)`}>
         {/* feet */}
@@ -184,9 +205,11 @@ export function Mascot({ expression = 'curious', size = 160, className = '', flo
 
         {/* head fin — QUEST's signature silhouette */}
         <g transform={`rotate(${pose.fin} 108 46)`}>
+          <g className="q-fin">
           <path d="M112 48 C112 30 126 21 142 26 C133 32 130 41 132 52 Z" fill="#0891B2" />
           <path d="M94 46 C83 20 99 1 127 6 C116 16 113 31 120 48 Z" fill={`url(#${id('fin')})`} />
           <path d="M101 40 C96 26 103 15 114 12" stroke="#ECFEFF" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.55" />
+          </g>
         </g>
 
         {/* body */}
@@ -212,22 +235,23 @@ export function Mascot({ expression = 'curious', size = 160, className = '', flo
 
         {/* face */}
         {EYES.map((cx, i) => (
-          <EyeShape key={cx} kind={pose.eyes[i]} cx={cx} look={pose.look} clip={id(`eye${i}`)} />
+          <EyeShape key={cx} kind={pose.eyes[i]} cx={cx} look={pose.look} clip={id(`eye${i}`)} glance={motion === 'look'} />
         ))}
         <Brows kind={pose.brow} />
-        <MouthShape kind={pose.mouth} />
+        <g className={motion === 'talk' ? 'q-talk' : undefined}><MouthShape kind={pose.mouth} /></g>
 
         {/* arms */}
-        <Arm side="left" angle={arms[0]} fill="#2459DE" swing={motion === 'pump' ? 'pump-rev' : undefined} />
-        <Arm side="right" angle={arms[1]} fill="#2459DE" swing={motion === 'wave' ? 'wave' : motion === 'pump' ? 'pump' : undefined} />
+        <Arm side="left" angle={arms[0]} fill="#2459DE" swing={pumping ? 'pump-rev' : undefined} />
+        <Arm side="right" angle={arms[1]} fill="#2459DE" swing={motion === 'wave' ? 'wave' : pumping ? 'pump' : undefined} />
+      </g>
       </g>
       </g>
 
       {pose.zzz && (
         <g fill="#67E8F9" fontFamily="'JetBrains Mono Variable', monospace" fontWeight="700">
-          <text x="150" y="58" fontSize="15" opacity="0.6">z</text>
-          <text x="162" y="42" fontSize="19" opacity="0.8">z</text>
-          <text x="176" y="24" fontSize="23">z</text>
+          <text className="q-zzz" x="150" y="58" fontSize="15" opacity="0.6">z</text>
+          <text className="q-zzz [animation-delay:0.6s]" x="162" y="42" fontSize="19" opacity="0.8">z</text>
+          <text className="q-zzz [animation-delay:1.2s]" x="176" y="24" fontSize="23">z</text>
         </g>
       )}
     </svg>

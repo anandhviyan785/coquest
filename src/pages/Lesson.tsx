@@ -190,7 +190,7 @@ export function LessonPage() {
         <>
           <div className="flex flex-1 items-center justify-center overflow-y-auto px-4 py-10">
             <div className="animate-pop w-full max-w-[420px] text-center">
-              <Mascot expression={summary.perfect ? 'excited' : 'happy'} size={190} float className="mx-auto" />
+              <Mascot expression={summary.perfect ? 'excited' : 'happy'} motion={summary.perfect ? 'spin' : 'dance'} enter size={190} float className="mx-auto" />
               <h1 className="mt-4 text-[28px] font-bold text-gold-dark">{summary.first ? 'Lesson complete!' : 'Practice complete!'}</h1>
               <p className="mt-1 text-[17px] text-mute">{lesson.title}</p>
               <dl className="mt-7 grid grid-cols-3 gap-3">

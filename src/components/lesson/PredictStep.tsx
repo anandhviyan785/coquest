@@ -26,7 +26,7 @@ export function PredictStep({ code, output, onNext }: { code: string; output: st
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-8">
           <div className="flex items-end gap-3">
-            <Mascot expression={reveal === 'match' ? 'excited' : reveal ? 'happy' : 'thinking'} size={96} className="shrink-0" />
+            <Mascot key={reveal ?? 'guess'} expression={reveal === 'match' ? 'excited' : reveal ? 'happy' : 'thinking'} motion={reveal === 'match' ? 'dance' : reveal ? 'nod' : 'look'} size={96} className="shrink-0" />
             <h1 className="mb-3 rounded-2xl border-2 border-line px-4 py-3 text-[19px] font-bold leading-snug text-ink">
               {reveal === 'match' ? 'You predicted it exactly! Real coder brain.' : reveal ? 'Here is what it prints. Compare it with your guess, line by line.' : 'Be the computer! What will this code print?'}
             </h1>
@@ -89,7 +89,7 @@ export function ExampleStep({ code, output, onNext }: { code: string; output?: s
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-8">
           <div className="flex items-end gap-3">
-            <Mascot expression="curious" size={96} className="shrink-0" />
+            <Mascot expression="curious" motion="talk" size={96} className="shrink-0" />
             <h1 className="mb-3 rounded-2xl border-2 border-line px-4 py-3 text-[19px] font-bold leading-snug text-ink">Here it is all together. Read it one line at a time.</h1>
           </div>
           <Code code={code} className="mt-6 text-[15px]" />
