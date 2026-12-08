@@ -54,11 +54,14 @@ export const unit1: Unit = {
       explain: [
         'Every value has a type. `int` is a whole number, `float` has a decimal point, `str` is text, and `bool` is either `True` or `False`.',
         'The `type()` function tells you the type of a value. You can convert between types with `int()`, `float()` and `str()` — for example `int("42")` turns the text "42" into the number 42.',
+        'Strings have two handy tricks. `len()` counts the characters in a string, so `len("quest")` is 5. And `*` repeats a string, so `"ab" * 3` gives `"ababab"`.',
       ],
       example: { code: 'age = 16\nheight = 1.72\nname = "Ada"\nprint(type(age))\nprint(type(height))\nprint(int("42") + 1)', output: "<class 'int'>\n<class 'float'>\n43" },
       questions: [
         choice('What type is the value 3.0?', ['int', 'float', 'str', 'bool'], 1, 'Any number written with a decimal point is a float, even if the decimal part is zero.'),
         choice('What does this print?', ['5', '23', 'An error', '2 3'], 1, 'Both values are strings, so + joins them together instead of adding.', 'print("2" + "3")'),
+        choice('What does this print?', ['hi3', 'hihihi', '6', 'An error'], 1, 'Multiplying a string by a number repeats it that many times.', 'print("hi" * 3)'),
+        fill('Complete the line so it prints how many characters are in "python" (6).', 'print(___("python"))', ['len'], 'len() counts the characters in a string.'),
       ],
       exercise: {
         prompt: 'The variable `text_number` holds the string `"25"`. Convert it to an integer, add `17`, and print the result.',

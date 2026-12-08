@@ -5,113 +5,37 @@ import { BoltIcon, GemIcon } from '../components/icons'
 import { Toasts, useRewardToasts } from '../components/Layout'
 import { Mascot } from '../components/Mascot'
 import { StreakCelebration } from '../components/StreakCelebration'
-import { Button, Code, LinkButton, Prose, ScreenFooter as LessonFooter, cx } from '../components/ui'
+import { Button, LinkButton, ScreenFooter as LessonFooter } from '../components/ui'
+import { ExampleStep, PredictStep } from '../components/lesson/PredictStep'
+import { LessonIntro } from '../components/lesson/LessonIntro'
+import { PlayStep } from '../components/lesson/PlayStep'
+import { QuestionStep } from '../components/lesson/QuestionStep'
+import type { Verdict } from '../components/lesson/QuestionStep'
+import { TeachStep } from '../components/lesson/TeachStep'
 import { Workbench } from '../components/Workbench'
 import type { CheckSummary } from '../components/Workbench'
 import { findLesson, isUnlocked, nextStep, stepPath, stepTitle } from '../content'
 import { XP, gemsForXp, liveStreak } from '../lib/gamification'
 import { extendsStreakToday } from '../lib/streakShare'
-import type { Question } from '../lib/types'
+import { buildFlow, comboMessage, nudgeFor, praiseFor, withReview } from '../lib/lessonFlow'
+import type { FlowStep } from '../lib/lessonFlow'
+import { canExecute, compilerConfigured, needsCompiler } from '../lib/runner'
+import type { LangId } from '../lib/types'
 import { useApp } from '../state/AppContext'
 
 const MAX_TRACKED_SECONDS = 30 * 60
 
+/** The "play with it" sandbox needs code that runs here: not markup, and compiled languages only with a compile server. */
+const playable = (lang: LangId): boolean =>
+  lang !== 'html' && lang !== 'css' && canExecute(lang) && (!needsCompiler(lang) || compilerConfigured)
+
+const flowFor = (ref: { course: { id: LangId }; lesson: Parameters<typeof buildFlow>[0] }): FlowStep[] =>
+  buildFlow(ref.lesson, { playable: playable(ref.course.id) })
+
 interface Tally { correct: number; attempts: number }
 
-function QuestionStep({ question, onAnswered, onNext }: { question: Question; onAnswered: (correct: boolean) => void; onNext: () => void }) {
-  const [picked, setPicked] = useState<number | null>(null)
-  const [typed, setTyped] = useState('')
-  const [verdict, setVerdict] = useState<boolean | null>(null)
-
-  const ready = question.type === 'choice' ? picked !== null : typed.trim() !== ''
-
-  const submit = () => {
-    if (!ready || verdict !== null) return
-    const correct = question.type === 'choice' ? picked === question.answer : question.answers.includes(typed.trim())
-    setVerdict(correct)
-    onAnswered(correct)
-  }
-
-  const [before, ...rest] = question.type === 'fill' ? question.code.split('___') : ['', '']
-  // A second blank (such as a closing tag) repeats whatever is typed in the first one.
-  const after = rest.join(typed.trim() || '___')
-  const answerText = question.type === 'choice' ? question.options[question.answer] : question.answers[0]
-
-  return (
-    <>
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[600px] px-4 py-8">
-          <div className="flex items-end gap-3">
-            <Mascot expression={verdict === null ? 'thinking' : verdict ? 'happy' : 'disappointed'} size={96} className="shrink-0" />
-            <h1 className="relative mb-3 rounded-2xl border-2 border-line px-4 py-3 text-[19px] font-bold leading-snug text-ink">{question.prompt}</h1>
-          </div>
-
-          {question.type === 'choice' ? (
-            <>
-              {question.code && <Code code={question.code} className="mt-6" />}
-              <div className="mt-6 grid gap-3" role="radiogroup">
-                {question.options.map((option, i) => {
-                  const isAnswer = verdict !== null && i === question.answer
-                  const isWrongPick = verdict === false && i === picked
-                  const selected = picked === i
-                  return (
-                    <button
-                      key={option}
-                      role="radio"
-                      aria-checked={selected}
-                      disabled={verdict !== null}
-                      onClick={() => setPicked(i)}
-                      className={cx(
-                        'flex min-h-[60px] items-center gap-4 rounded-xl border-2 border-b-4 px-4 py-3 text-left transition-colors enabled:active:translate-y-0.5 enabled:active:border-b-2',
-                        isAnswer ? 'border-green bg-green-soft text-ok' : isWrongPick ? 'border-bad bg-bad-soft text-bad-dark' : selected ? 'border-blue-line bg-blue-soft text-blue' : 'border-line bg-card text-body enabled:hover:bg-surface',
-                      )}
-                    >
-                      <span className={cx('tnum flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 text-[15px] font-bold', isAnswer ? 'border-green' : isWrongPick ? 'border-bad' : selected ? 'border-blue-line' : 'border-line text-faint')}>{i + 1}</span>
-                      <span className="whitespace-pre-wrap font-mono text-[15px] font-semibold">{option}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </>
-          ) : (
-            <pre className="mt-6 overflow-x-auto rounded-xl border-2 border-line bg-surface px-4 py-4 font-mono text-[15px] leading-loose text-ink">
-              {before}
-              <input
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submit() } }}
-                disabled={verdict !== null}
-                autoFocus
-                aria-label="Your answer"
-                spellCheck={false}
-                autoCapitalize="off"
-                size={Math.max(6, typed.length + 1)}
-                className={cx('mx-0.5 rounded-lg border-2 bg-card px-2 py-0.5 text-center font-mono font-bold outline-none', verdict === true ? 'border-green text-ok' : verdict === false ? 'border-bad text-bad-dark' : 'border-blue-line text-blue')}
-              />
-              {after}
-            </pre>
-          )}
-        </div>
-      </div>
-
-      {verdict === null ? (
-        <LessonFooter>
-          <span />
-          <Button size="lg" className="w-full sm:w-[150px]" onClick={submit} disabled={!ready}>Check</Button>
-        </LessonFooter>
-      ) : (
-        <LessonFooter tone={verdict ? 'good' : 'bad'}>
-          <div className="animate-rise min-w-0" role="status">
-            <p className={cx('text-2xl font-bold', verdict ? 'text-ok' : 'text-bad-dark')}>{verdict ? 'Nice!' : 'Correct solution:'}</p>
-            {!verdict && <p className="mt-1 font-mono text-[15px] font-semibold text-bad-dark">{answerText}</p>}
-            <p className={cx('mt-1 text-[15px]', verdict ? 'text-ok' : 'text-bad-dark')}>{question.explain}</p>
-          </div>
-          <Button size="lg" variant={verdict ? 'primary' : 'danger'} className="w-full sm:w-[150px]" onClick={onNext}>Continue</Button>
-        </LessonFooter>
-      )}
-    </>
-  )
-}
+/** First-try answers in a row, for combo cheers; `count` numbers every answer so feedback varies. */
+interface Streak { run: number; count: number }
 
 export function LessonPage() {
   const { lessonId = '' } = useParams()
@@ -122,6 +46,8 @@ export function LessonPage() {
 
   const [step, setStep] = useState(0)
   const [tally, setTally] = useState<Tally>({ correct: 0, attempts: 0 })
+  const [flow, setFlow] = useState<FlowStep[]>(() => (ref ? flowFor(ref) : []))
+  const [streak, setStreak] = useState<Streak>({ run: 0, count: 0 })
   const [solved, setSolved] = useState(false)
   const [summary, setSummary] = useState<{ xp: number; accuracy: number; perfect: boolean; first: boolean; streakUp: boolean } | null>(null)
   const [celebrating, setCelebrating] = useState(false)
@@ -134,6 +60,8 @@ export function LessonPage() {
     credited.current = false
     setStep(0)
     setTally({ correct: 0, attempts: 0 })
+    setFlow(ref ? flowFor(ref) : [])
+    setStreak({ run: 0, count: 0 })
     setSolved(false)
     setSummary(null)
     setCelebrating(false)
@@ -147,9 +75,16 @@ export function LessonPage() {
   const { course, lesson } = ref
   if (!isUnlocked(course, lesson.id, state.lessons)) return <Navigate to={`/learn/${course.id}`} replace />
 
-  const exerciseStep = lesson.questions.length + 1
-  const totalSteps = exerciseStep + 1
-  const record = (correct: boolean) => setTally((t) => ({ correct: t.correct + (correct ? 1 : 0), attempts: t.attempts + 1 }))
+  // Step 0 is the lesson's title card; steps 1..flow.length play the flow; the last is the summary.
+  const totalSteps = flow.length + 1
+  const current: FlowStep | undefined = flow[step - 1]
+  const next = () => setStep((s) => s + 1)
+  const record = (verdict: Verdict) => {
+    const correct = verdict === 'right'
+    setTally((t) => ({ correct: t.correct + (correct ? 1 : 0), attempts: t.attempts + 1 }))
+    setStreak((s) => ({ run: correct ? s.run + 1 : 0, count: s.count + 1 }))
+    if (verdict === 'wrong') setFlow((f) => withReview(f, step - 1))
+  }
 
   const onCheck = (check: CheckSummary) => {
     const next = { correct: tally.correct + (check.passed ? 1 : 0), attempts: tally.attempts + 1 }
@@ -208,35 +143,33 @@ export function LessonPage() {
       {step === 0 && (
         <>
           <div className="flex-1 overflow-y-auto">
-            <div className="mx-auto w-full max-w-[600px] px-4 py-8">
-              <div className="flex items-end gap-3">
-                <Mascot expression="curious" size={96} className="shrink-0" />
-                <div className="mb-3">
-                  <p className="label text-[13px] text-blue">{course.name} · {ref.unit.title}</p>
-                  <h1 className="mt-1 text-2xl font-bold text-ink">{lesson.title}</h1>
-                </div>
-              </div>
-              <div className="mt-6 space-y-4">{lesson.explain.map((p) => <Prose key={p} text={p} />)}</div>
-              <p className="label mb-2 mt-7 text-[13px] text-faint">Example</p>
-              <Code code={lesson.example.code} />
-              {lesson.example.output && (
-                <>
-                  <p className="label mb-2 mt-5 text-[13px] text-faint">Output</p>
-                  <Code code={lesson.example.output} className="!border-green-soft !bg-green-soft/40 !text-ok" />
-                </>
-              )}
-            </div>
+            <LessonIntro eyebrow={`${course.name} · ${ref.unit.title}`} title={lesson.title} summary={lesson.summary} flow={flow} />
           </div>
           <LessonFooter>
             <span />
-            <Button size="lg" className="w-full sm:w-[150px]" onClick={() => setStep(1)}>Continue</Button>
+            <Button size="lg" className="w-full sm:w-[150px]" onClick={() => setStep(1)}>Let's go</Button>
           </LessonFooter>
         </>
       )}
 
-      {step >= 1 && step < exerciseStep && <QuestionStep key={step} question={lesson.questions[step - 1]} onAnswered={record} onNext={() => setStep(step + 1)} />}
+      {current?.kind === 'teach' && <TeachStep key={step} text={current.text} fresh={current.fresh} count={step} onNext={next} />}
+      {current?.kind === 'predict' && <PredictStep key={step} code={lesson.example.code} output={lesson.example.output ?? ''} onNext={next} />}
+      {current?.kind === 'play' && <PlayStep key={step} lang={course.id} code={lesson.example.code} onNext={next} />}
+      {current?.kind === 'example' && <ExampleStep key={step} code={lesson.example.code} output={lesson.example.output} onNext={next} />}
+      {current?.kind === 'question' && (
+        <QuestionStep
+          key={step}
+          question={current.question}
+          review={current.review}
+          praise={praiseFor(streak.count)}
+          nudge={nudgeFor(streak.count)}
+          combo={comboMessage(streak.run)}
+          onAnswered={record}
+          onNext={next}
+        />
+      )}
 
-      {step === exerciseStep && (
+      {current?.kind === 'exercise' && (
         <>
           <div className="flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-[860px] px-4 py-8">
