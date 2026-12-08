@@ -5,6 +5,7 @@ import { isAppPath, pageByPath } from './content/seo'
 import { wasHereBefore } from './lib/remember'
 import { applySeo } from './lib/useSeo'
 import { useDailyReminder } from './lib/useDailyReminder'
+import { usePushSync } from './lib/usePushSync'
 import { Auth } from './pages/Auth'
 import { Landing } from './pages/public/Landing'
 import { NotFound, NotFoundBody } from './pages/public/NotFound'
@@ -52,6 +53,7 @@ export default function App() {
   const { status, state } = useApp()
   const { pathname } = useLocation()
   useDailyReminder()
+  usePushSync()
   const publicPage = pageByPath(pathname)
   usePrivateSeo(isAppPath(pathname) && status !== 'loading', pathname)
 

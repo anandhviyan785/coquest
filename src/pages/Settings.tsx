@@ -7,6 +7,7 @@ import { ThemePicker } from '../components/ThemePicker'
 import { notificationPermission, requestNotifications, showNotification } from '../lib/notify'
 import type { Permission } from '../lib/notify'
 import { fetchReminderPref, setReminderPref, signedInEmail } from '../lib/repo'
+import { pushAvailable } from '../lib/push'
 import { REMINDER_HOUR } from '../lib/useDailyReminder'
 import { useApp } from '../state/AppContext'
 
@@ -131,7 +132,7 @@ export function Settings() {
             <GoalPicker value={state.dailyGoal} onChange={(goal) => { if (goal !== null) patch({ dailyGoal: goal }) }} />
           </div>
         </div>
-        <Row title="Practice reminders" hint={`A notification after ${REMINDER_HOUR}:00 if you have not reached your daily goal. Works while CoQuest is open in a browser tab.`}>
+        <Row title="Practice reminders" hint={pushAvailable() ? 'Upbeat nudges at 9:00, 18:00 and 21:00 your time if you have not reached your daily goal, even when CoQuest is closed.' : `A notification after ${REMINDER_HOUR}:00 if you have not reached your daily goal. Works while CoQuest is open in a browser tab.`}>
           {permission === 'unsupported' || permission === 'denied' ? (
             <span className="rounded-md border-2 border-line px-2.5 py-1 text-xs font-semibold text-mute">{permission === 'denied' ? 'Blocked in your browser' : 'Not supported here'}</span>
           ) : (

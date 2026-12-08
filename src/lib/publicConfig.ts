@@ -9,6 +9,8 @@ export interface PublicConfig {
   supabaseAnonKey?: string
   googleClientId: string
   pistonUrl: string
+  /** Public VAPID key for push reminders (the private half is a server secret). Empty when push is off. */
+  vapidPublicKey: string
   problems: string[]
 }
 
@@ -31,6 +33,8 @@ const safeUrl = (value: string): string | null => {
 const GOOGLE_CLIENT_ID = /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/
 const JWT_LIKE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
 const PUBLISHABLE_KEY = /^sb_publishable_[A-Za-z0-9_-]+$/
+/** A P-256 public key: 65 bytes, which is 87 base64url characters without padding, starting with 'B' (0x04). */
+const VAPID_PUBLIC_KEY = /^B[A-Za-z0-9_-]{86}$/
 
 export const parsePublicConfig = (env: RawEnv): PublicConfig => {
   const problems: string[] = []
@@ -62,7 +66,13 @@ export const parsePublicConfig = (env: RawEnv): PublicConfig => {
     pistonUrl = safe ?? ''
   }
 
-  return { supabaseUrl, supabaseAnonKey, googleClientId, pistonUrl, problems }
+  let vapidPublicKey = text(env, 'VITE_VAPID_PUBLIC_KEY')
+  if (vapidPublicKey && !VAPID_PUBLIC_KEY.test(vapidPublicKey)) {
+    problems.push('VITE_VAPID_PUBLIC_KEY must be the public key from web-push generate-vapid-keys')
+    vapidPublicKey = ''
+  }
+
+  return { supabaseUrl, supabaseAnonKey, googleClientId, pistonUrl, vapidPublicKey, problems }
 }
 
 const viteEnv = ((import.meta as ImportMeta & { env?: RawEnv }).env ?? {}) as RawEnv

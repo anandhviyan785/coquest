@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { eveningReminder, goalReached, lastChanceReminder, morningReminder, streakMilestone } from '../content/reminders'
+import { daySeed, eveningReminder, goalReached, lastChanceReminder, morningReminder, streakMilestone } from '../content/reminders'
 import { useApp } from '../state/AppContext'
 import { dayKey } from './dates'
 import { liveStreak } from './gamification'
@@ -34,9 +34,6 @@ const markSent = (kind: Kind, day: string): void => {
 
 /** Nudges wait until CoQuest is in the background: there is no need to remind someone who is already here. */
 const appInView = (): boolean => typeof document !== 'undefined' && document.visibilityState === 'visible'
-
-/** A number that changes each day, so the wording rotates. */
-const daySeed = (day: string): number => Number(day.replace(/\D/g, '')) || 0
 
 /**
  * Shows motivational notifications while CoQuest is open in the background: a morning nudge, an evening nudge, a last-chance warning
