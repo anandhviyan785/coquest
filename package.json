@@ -20,6 +20,7 @@
     "test:reminder-copy": "node scripts/test-reminder-copy.ts",
     "test:push": "node scripts/test-push.ts",
     "test:redeem": "node scripts/test-redeem.ts",
+    "test:greeting": "node scripts/test-greeting.ts",
     "preview": "vite preview",
     "test:security": "node scripts/test-security.ts",
     "test:xp": "node scripts/gen-xp-catalog.ts --check && node scripts/test-xp.ts",

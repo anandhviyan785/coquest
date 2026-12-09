@@ -4,6 +4,7 @@ import { downloadCard, drawStreakCard, shareCard } from '../lib/streakImage'
 import { flameLook } from '../lib/flameLook'
 import { nextMilestone, streakCheer, streakWeek } from '../lib/streakShare'
 import { Confetti } from './Confetti'
+import { withName } from '../lib/greeting'
 import { Mascot } from './Mascot'
 import { StreakFlame } from './StreakFlame'
 import { Button, cx } from './ui'
@@ -52,7 +53,7 @@ export function StreakCelebration({ streak, username, onContinue }: Props) {
   // Always a blue sky, deepening with the streak, with a glow behind the flame in the flame's colour.
   const sky = `linear-gradient(180deg, ${look.sky[0]} 0%, ${look.sky[1]} 50%, ${look.sky[2]} 100%)`
   const wash = 'radial-gradient(circle at 50% 26%, rgb(255 255 255 / 0.32) 0%, transparent 48%)'
-  const bubble = taps >= TAPS_FOR_FIRE ? 'Whoa! You are literally on fire!' : cheer
+  const bubble = withName(taps >= TAPS_FOR_FIRE ? 'Whoa! You are literally on fire!' : cheer, username)
 
   // Draw the share card ahead of time: phones only open the share sheet straight from a tap.
   useEffect(() => {

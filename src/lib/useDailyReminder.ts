@@ -3,6 +3,7 @@ import { daySeed, eveningReminder, goalReached, lastChanceReminder, morningRemin
 import { useApp } from '../state/AppContext'
 import { dayKey } from './dates'
 import { liveStreak } from './gamification'
+import { addressed } from './greeting'
 import { notificationPermission, showNotification } from './notify'
 
 /** Local hour after which a morning nudge is shown if the daily goal is still unmet. */
@@ -33,6 +34,12 @@ const markSent = (kind: Kind, day: string): void => {
 }
 
 /** Nudges wait until CoQuest is in the background: there is no need to remind someone who is already here. */
+/** Shows a reminder that opens with the learner's name. */
+const sendNamed = (message: { title: string; body: string }, name: string): void => {
+  const named = addressed(message, name)
+  void showNotification(named.title, named.body)
+}
+
 const appInView = (): boolean => typeof document !== 'undefined' && document.visibilityState === 'visible'
 
 /**
@@ -59,7 +66,7 @@ export function useDailyReminder(): void {
       markSent('goal', today)
       const milestone = streakMilestone(streak)
       const message = milestone ?? goalReached(streak, daySeed(today))
-      void showNotification(message.title, message.body)
+      sendNamed(message, stateRef.current.username)
     }
     wasMet.current = met
 
@@ -76,19 +83,19 @@ export function useDailyReminder(): void {
         markSent('last-chance', today)
         markSent('evening', today)
         const message = lastChanceReminder(context, daySeed(today))
-        void showNotification(message.title, message.body)
+        sendNamed(message, stateRef.current.username)
         return
       }
       if (hour >= REMINDER_HOUR && lastSent('evening') !== today) {
         markSent('evening', today)
         const message = eveningReminder(context, daySeed(today))
-        void showNotification(message.title, message.body)
+        sendNamed(message, stateRef.current.username)
         return
       }
       if (hour >= MORNING_HOUR && hour < REMINDER_HOUR && lastSent('morning') !== today) {
         markSent('morning', today)
         const message = morningReminder(context, daySeed(today))
-        void showNotification(message.title, message.body)
+        sendNamed(message, stateRef.current.username)
       }
     }
     check()

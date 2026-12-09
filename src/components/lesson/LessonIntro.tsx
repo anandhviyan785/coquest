@@ -1,6 +1,7 @@
 import { BookOpen, CircleHelp, Code, Eye, Play } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { FlowStep } from '../../lib/lessonFlow'
+import { withName } from '../../lib/greeting'
 import { Mascot } from '../Mascot'
 
 interface Stop { icon: LucideIcon; label: string; color: string }
@@ -18,11 +19,12 @@ const stopsFor = (flow: FlowStep[]): Stop[] => {
 }
 
 /** The lesson's opening card: QUEST greets the learner, then a one-line map of the lesson. Fits a phone screen without scrolling. */
-export function LessonIntro({ eyebrow, title, summary, flow }: { eyebrow: string; title: string; summary: string; flow: FlowStep[] }) {
+export function LessonIntro({ eyebrow, title, summary, flow, name }: { eyebrow: string; title: string; summary: string; flow: FlowStep[]; name?: string }) {
   const stops = stopsFor(flow)
   return (
     <div className="mx-auto flex h-full w-full max-w-[560px] flex-col items-center justify-center gap-5 px-4 py-4 text-center">
       <div className="animate-pop relative rounded-3xl border-2 border-line bg-card px-5 py-3 text-[17px] font-bold text-ink">
+        <span className="block text-[15px] text-blue">{withName('Ready?', name)}</span>
         {summary}
         <span className="absolute -bottom-[9px] left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-line bg-card" aria-hidden="true" />
       </div>

@@ -5,13 +5,16 @@ import { useNavigate } from 'react-router-dom'
 import { Confetti } from '../components/Confetti'
 import { GoalPicker } from '../components/GoalPicker'
 import { LangLogo } from '../components/LangLogo'
+import { NameQuestion } from '../components/NameQuestion'
 import { Mascot } from '../components/Mascot'
 import type { Motion } from '../components/Mascot'
 import { OptionButton } from '../components/OptionButton'
 import { Button, ScreenFooter, cx } from '../components/ui'
 import { COURSES, courseById } from '../content'
 import { GENERAL_BENEFITS, LEVELS, REASONS, WITH_CODE } from '../content/onboarding'
+import { withName } from '../lib/greeting'
 import { requestNotifications, showNotification } from '../lib/notify'
+import { useNameAnswer } from '../lib/useNameAnswer'
 import type { Expression, LangId } from '../lib/types'
 import { useApp } from '../state/AppContext'
 
@@ -19,7 +22,7 @@ import { useApp } from '../state/AppContext'
  * The welcome flow for new players. QUEST asks a question per screen and reacts with an animation
  * that suits it: waving hello, bouncing with excitement, tilting its head, thinking, cheering.
  */
-const STEPS = ['hi', 'excited', 'language', 'why', 'wow', 'level', 'achieve', 'goal', 'remind', 'done'] as const
+const STEPS = ['hi', 'excited', 'name', 'language', 'why', 'wow', 'level', 'achieve', 'goal', 'remind', 'done'] as const
 type Step = (typeof STEPS)[number]
 
 const DEFAULT_GOAL = 50
@@ -100,7 +103,9 @@ const BellBadge = (
 
 // ── The flow ──────────────────────────────────────────────────────────────
 export function Onboarding() {
-  const { patch } = useApp()
+  const { patch, state, finishGreeting } = useApp()
+  const nameAnswer = useNameAnswer()
+  const who = state.username
   const navigate = useNavigate()
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<Answers>({ language: null, reason: null, level: null, goal: DEFAULT_GOAL, reminders: false })
@@ -112,6 +117,11 @@ export function Onboarding() {
   const reason = REASONS.find((r) => r.id === answers.reason)
 
   const next = () => setIndex((i) => Math.min(i + 1, STEPS.length - 1))
+  /** The name step saves the name first, so QUEST can use it on the next screens. */
+  const advance = () => {
+    if (step === 'name' && !nameAnswer.save()) return
+    next()
+  }
   const back = () => setIndex((i) => Math.max(i - 1, 0))
   const set = (change: Partial<Answers>) => setAnswers((a) => ({ ...a, ...change }))
 
@@ -123,7 +133,7 @@ export function Onboarding() {
     setBusy(false)
     if (result === 'granted') {
       set({ reminders: true })
-      void showNotification('You are all set!', 'I will remind you to practise. See you soon.')
+      void showNotification(withName('You are all set!', who), 'I will remind you to practise. See you soon.')
       next()
       return
     }
@@ -132,6 +142,7 @@ export function Onboarding() {
 
   const finish = () => {
     const language = answers.language ?? 'python'
+    finishGreeting()
     patch({ onboarded: true, dailyGoal: answers.goal ?? DEFAULT_GOAL, profile: { language, reason: answers.reason, level: answers.level, reminders: answers.reminders } })
     navigate(`/learn/${language}`, { replace: true })
   }
@@ -150,10 +161,12 @@ export function Onboarding() {
             I am excited to teach you how to code!
           </Scene>
         )
+      case 'name':
+        return <NameQuestion value={nameAnswer.name} error={nameAnswer.error} onChange={nameAnswer.change} onSubmit={advance} />
       case 'language':
         return (
           <>
-            <Scene layout="row" expression="curious" motion="tilt">What coding language do you want to learn?</Scene>
+            <Scene layout="row" expression="curious" motion="tilt">{withName('What coding language do you want to learn?', who)}</Scene>
             <div className="mt-6 grid gap-3" role="radiogroup" aria-label="Coding language">
               {COURSES.map((c) => (
                 <OptionButton key={c.id} selected={answers.language === c.id} onClick={() => set({ language: c.id })} icon={<LangLogo lang={c.id} size={32} />} title={c.name} hint={c.tagline} />
@@ -175,7 +188,7 @@ export function Onboarding() {
       case 'wow':
         return (
           <Scene layout="center" expression="excited" motion="jump" size={190} extras={<Confetti />}>
-            <span className="block text-[30px]">Wow!</span>
+            <span className="block text-[30px]">{withName('Wow!', who)}</span>
             <span className="mt-1 block text-[17px] font-semibold text-body">{reason?.wow ?? 'That is a great reason to start.'}</span>
           </Scene>
         )
@@ -233,7 +246,7 @@ export function Onboarding() {
       case 'done':
         return (
           <Scene layout="center" expression="victorious" motion="jump" size={210} extras={<Confetti loop />}>
-            <span className="block text-[28px]">That is all!</span>
+            <span className="block text-[28px]">{withName('That is all!', who)}</span>
             <span className="mt-1 block text-[17px] font-semibold text-body">Your first {course?.name ?? 'coding'} lesson is ready.</span>
           </Scene>
         )
@@ -266,7 +279,7 @@ export function Onboarding() {
         ) : (
           <>
             <span />
-            <Button size="lg" className={wide} onClick={step === 'done' ? finish : next} disabled={!canContinue}>{step === 'done' ? 'Start learning' : 'Continue'}</Button>
+            <Button size="lg" className={wide} onClick={step === 'done' ? finish : advance} disabled={!canContinue}>{step === 'done' ? 'Start learning' : 'Continue'}</Button>
           </>
         )}
       </ScreenFooter>

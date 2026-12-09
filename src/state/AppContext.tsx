@@ -6,6 +6,7 @@ import { applyActivity, levelFromXp, newUserState } from '../lib/gamification'
 import type { Activity } from '../lib/gamification'
 import { clearLegacyProfile, createAccount, deleteAccount, getSession, googleAccount, legacyProfile, loadAccountState, renameAccount, saveAccountState, setSession, usernameOf, usernameTaken, verifyLogin } from '../lib/localAuth'
 import { signInWithGooglePopup } from '../lib/googleSignIn'
+import { clearLoginGreeting, loginGreetingPending, markLoginGreeting } from '../lib/greeting'
 import { keepStorage } from '../lib/remember'
 import { awardXpCloud, claimDailyCloud, loadCloud, recordPuzzleCloud, saveCloud } from '../lib/repo'
 import { claimDaily, milestoneChests, openChest } from '../lib/rewards'
@@ -45,6 +46,10 @@ interface AppValue {
   deleteLocalAccount: () => void
   /** Changes the username, refusing one another account in this browser already uses. */
   rename: (username: string) => void
+  /** True right after a log-in, until QUEST has greeted the learner and asked for their name. */
+  greetPending: boolean
+  /** Marks the after-log-in greeting and name question as done. */
+  finishGreeting: () => void
   /** Records an XP-earning activity, with an optional extra state change applied first. */
   earn: (activity: Activity, also?: (s: UserState) => UserState) => EarnResult
   /** Adds study time without awarding XP or touching the streak. */
@@ -86,6 +91,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<UserState>(EMPTY)
   const [syncError, setSyncError] = useState<string | null>(null)
   const [toasts, setToasts] = useState<Toast[]>([])
+  const [greetPending, setGreetPending] = useState<boolean>(() => loginGreetingPending())
+  /** Every log-in ends with QUEST asking for the learner's name; the flag survives a Google redirect. */
+  const greetAfterLogin = useCallback(() => {
+    markLoginGreeting()
+    setGreetPending(true)
+  }, [])
+  const finishGreeting = useCallback(() => {
+    clearLoginGreeting()
+    setGreetPending(false)
+  }, [])
   const stateRef = useRef(state)
   const toastId = useRef(0)
   /** The signed-in cloud user whose progress is already loaded, so a repeat SIGNED_IN does not reload it. */
@@ -221,12 +236,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (login: string, password: string) => {
     if (!supabase) {
       const id = await verifyLogin(login, password)
+      greetAfterLogin()
       enterLocal(id, loadAccountState(id) ?? newUserState(usernameOf(id) ?? login.trim()))
       return
     }
     const { error } = await supabase.auth.signInWithPassword({ email: login, password })
     if (error) throw new Error(error.message)
-  }, [enterLocal])
+    greetAfterLogin()
+  }, [enterLocal, greetAfterLogin])
 
   const signUp = useCallback(async (email: string, password: string, username: string) => {
     if (!supabase) {
@@ -235,13 +252,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const legacy = legacyProfile()
       const keep = legacy && legacy.username.toLowerCase() === username.trim().toLowerCase()
       if (keep) clearLegacyProfile()
+      greetAfterLogin()
       enterLocal(id, keep ? { ...legacy, username: username.trim() } : newUserState(username.trim()))
       return 'ready' as const
     }
     const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username } } })
     if (error) throw new Error(error.message)
+    if (data.session) greetAfterLogin()
     return data.session ? 'ready' as const : 'confirm' as const
-  }, [enterLocal])
+  }, [enterLocal, greetAfterLogin])
 
   const signOut = useCallback(async () => {
     if (supabase) {
@@ -250,18 +269,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } else {
       leaveLocal()
     }
-  }, [leaveLocal])
+    finishGreeting()
+  }, [leaveLocal, finishGreeting])
 
   const signInWithGoogle = useCallback(async () => {
     if (!supabase) {
       const profile = await signInWithGooglePopup()
       const { id, username } = googleAccount(profile)
+      greetAfterLogin()
       enterLocal(id, loadAccountState(id) ?? newUserState(username))
       return
     }
+    // Set before leaving for Google, so the greeting is waiting when the browser comes back.
+    greetAfterLogin()
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })
-    if (error) throw new Error(error.message)
-  }, [enterLocal])
+    if (error) {
+      finishGreeting()
+      throw new Error(error.message)
+    }
+  }, [enterLocal, greetAfterLogin, finishGreeting])
 
   const deleteLocalAccount = useCallback(() => {
     if (isCloud || !userId) return
@@ -375,6 +401,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     signInWithGoogle,
     deleteLocalAccount,
     rename,
+    greetPending,
+    finishGreeting,
     earn,
     logTime,
     patch,
@@ -383,7 +411,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     claimDailyReward,
     openBonusChest,
     finishPuzzle,
-  }), [claimDailyReward, openBonusChest, finishPuzzle, update, status, userId, state, syncError, toasts, dismissToast, notify, signIn, signUp, signOut, signInWithGoogle, deleteLocalAccount, rename, earn, logTime, patch, resetProgress])
+  }), [claimDailyReward, openBonusChest, finishPuzzle, update, status, userId, state, syncError, toasts, dismissToast, notify, signIn, signUp, signOut, signInWithGoogle, deleteLocalAccount, rename, greetPending, finishGreeting, earn, logTime, patch, resetProgress])
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

@@ -31,6 +31,7 @@ const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.P
 const Quests = lazy(() => import('./pages/Quests').then((m) => ({ default: m.Quests })))
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })))
 const Shop = lazy(() => import('./pages/Shop').then((m) => ({ default: m.Shop })))
+const WelcomeBack = lazy(() => import('./pages/WelcomeBack').then((m) => ({ default: m.WelcomeBack })))
 const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })))
 
 function Loading() {
@@ -50,7 +51,7 @@ function usePrivateSeo(active: boolean, path: string): void {
 }
 
 export default function App() {
-  const { status, state } = useApp()
+  const { status, state, greetPending } = useApp()
   const { pathname } = useLocation()
   useDailyReminder()
   usePushSync()
@@ -67,6 +68,8 @@ export default function App() {
   }
   // New players meet QUEST first; everyone who already has progress skips this.
   if (!state.onboarded) return <Suspense fallback={<Loading />}><Onboarding /></Suspense>
+  // Every log-in: QUEST says hello, then asks what to call the learner.
+  if (greetPending) return <Suspense fallback={<Loading />}><WelcomeBack /></Suspense>
 
   return (
     <Suspense fallback={<Loading />}>

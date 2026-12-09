@@ -17,6 +17,7 @@ import type { CheckSummary } from '../components/Workbench'
 import { findLesson, isUnlocked, nextStep, stepPath, stepTitle } from '../content'
 import { XP, gemsForXp, liveStreak } from '../lib/gamification'
 import { lastStreakCelebration, markStreakCelebrated, shouldCelebrateStreak } from '../lib/streakShare'
+import { withName } from '../lib/greeting'
 import { buildFlow, comboMessage, nudgeFor, praiseFor, withReview } from '../lib/lessonFlow'
 import type { FlowStep } from '../lib/lessonFlow'
 import { canExecute, compilerConfigured, needsCompiler } from '../lib/runner'
@@ -143,7 +144,7 @@ export function LessonPage() {
       {step === 0 && (
         <>
           <div className="flex-1 overflow-y-auto">
-            <LessonIntro eyebrow={`${course.name} · ${ref.unit.title}`} title={lesson.title} summary={lesson.summary} flow={flow} />
+            <LessonIntro eyebrow={`${course.name} · ${ref.unit.title}`} title={lesson.title} summary={lesson.summary} flow={flow} name={state.username} />
           </div>
           <LessonFooter>
             <span />
@@ -161,7 +162,7 @@ export function LessonPage() {
           key={step}
           question={current.question}
           review={current.review}
-          praise={praiseFor(streak.count)}
+          praise={streak.count % 2 === 0 ? withName(praiseFor(streak.count), state.username) : praiseFor(streak.count)}
           nudge={nudgeFor(streak.count)}
           combo={comboMessage(streak.run)}
           onAnswered={record}
@@ -191,7 +192,7 @@ export function LessonPage() {
           <div className="flex flex-1 items-center justify-center overflow-y-auto px-4 py-10">
             <div className="animate-pop w-full max-w-[420px] text-center">
               <Mascot expression={summary.perfect ? 'excited' : 'happy'} motion={summary.perfect ? 'spin' : 'dance'} enter size={190} float className="mx-auto" />
-              <h1 className="mt-4 text-[28px] font-bold text-gold-dark">{summary.first ? 'Lesson complete!' : 'Practice complete!'}</h1>
+              <h1 className="mt-4 text-[28px] font-bold text-gold-dark">{withName(summary.first ? 'Lesson complete!' : 'Practice complete!', state.username)}</h1>
               <p className="mt-1 text-[17px] text-mute">{lesson.title}</p>
               <dl className="mt-7 grid grid-cols-3 gap-3">
                 {[
