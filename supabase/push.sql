@@ -71,9 +71,16 @@ as $$
   ), scored as (
     select d.endpoint, d.p256dh, d.auth, d.kind, d.day,
       case when (pr.state->>'lastActive') >= to_char(d.day - 1, 'YYYY-MM-DD') then coalesce(p.streak, 0) else 0 end as streak,
-      greatest(coalesce((pr.state->>'dailyGoal')::int, 20) - coalesce((pr.state->'days'->to_char(d.day, 'YYYY-MM-DD')->>'xp')::int, 0), 0) as xp_left,
+      -- progress.state is written by the player, so cast only values of the expected shape: one bad value
+      -- must not abort this query for every learner.
+      greatest(
+        coalesce(case when pr.state->>'dailyGoal' ~ '^[0-9]{1,6}$' then (pr.state->>'dailyGoal')::int end, 20)
+        - coalesce(case when pr.state->'days'->to_char(d.day, 'YYYY-MM-DD')->>'xp' ~ '^[0-9]{1,6}$'
+            then (pr.state->'days'->to_char(d.day, 'YYYY-MM-DD')->>'xp')::int end, 0),
+        0) as xp_left,
       d.last_push_kind, d.last_push_day,
-      coalesce((pr.state->'profile'->>'reminders')::boolean, true) as wants
+      coalesce(case when jsonb_typeof(pr.state->'profile'->'reminders') = 'boolean'
+        then (pr.state->'profile'->'reminders')::boolean end, true) as wants
     from due d
     left join public.profiles p on p.id = d.user_id
     left join public.progress pr on pr.user_id = d.user_id

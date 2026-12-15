@@ -4,6 +4,7 @@
  *   node scripts/test-push.ts
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { daySeed, pushReminder } from '../supabase/functions/_shared/reminderCopy.ts'
 import { parsePublicConfig } from '../src/lib/publicConfig.ts'
 import { vapidKeyBytes } from '../src/lib/pushKey.ts'
@@ -63,6 +64,16 @@ test('a malformed VAPID key is reported and switched off', () => {
 
 test('the VAPID key decodes to the 65 bytes the browser expects', () => {
   assert.deepEqual(Array.from(vapidKeyBytes(KEY)), Array.from(KEY_BYTES))
+})
+
+test('push_candidates never casts player-written progress JSON without a guard', () => {
+  // A player can store any value in progress.state; one bad value must not abort the hourly query for everyone.
+  const sql = readFileSync(new URL('../supabase/push.sql', import.meta.url), 'utf8')
+  const cast = String.raw`->>'[^']+'\)::(?:int|integer|numeric|boolean)`
+  const casts = sql.match(new RegExp(cast, 'g')) ?? []
+  // Allowed only as the result of a guarded `case when <shape check> then (...)::type end`.
+  const guarded = sql.match(new RegExp(String.raw`then \((?:[^()]|\([^()]*\))*` + cast, 'g')) ?? []
+  assert.equal(casts.length, guarded.length, 'every cast of progress JSON sits behind a shape check')
 })
 
 console.log(`push: ${passed} tests passed`)
