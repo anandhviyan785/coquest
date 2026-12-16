@@ -39,7 +39,6 @@ const WelcomeBack = lazy(() => import('./pages/WelcomeBack').then((m) => ({ defa
 const Plans = lazy(() => import('./pages/Plans').then((m) => ({ default: m.Plans })))
 const Certificates = lazy(() => import('./pages/Certificates').then((m) => ({ default: m.Certificates })))
 const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })))
-const Analytics = lazy(() => import('./pages/Analytics').then((m) => ({ default: m.Analytics })))
 
 function Loading() {
   return (
@@ -69,8 +68,6 @@ export default function App() {
 
   // Public landing pages are open to everyone, signed in or not.
   if (publicPage) return <SeoPage page={publicPage} />
-  // The owner's analytics opens with its own key, signed in or not.
-  if (pathname === '/analytics') return <Suspense fallback={<Loading />}><Analytics /></Suspense>
   // Shared certificate links open for anyone, signed in or not.
   if (pathname === '/certificate') return <CertificateView />
   if (status === 'loading') return <Loading />
