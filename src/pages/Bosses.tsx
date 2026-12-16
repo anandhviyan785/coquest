@@ -3,11 +3,13 @@ import { Monster } from '../components/Monster'
 import { LinkButton, PageHeader, Tag, cx } from '../components/ui'
 import { LANG_LABEL, allBosses, isUnlocked, stepPath } from '../content'
 import { XP } from '../lib/gamification'
+import { perksOf } from '../lib/plans'
 import { useApp } from '../state/AppContext'
 
 export function Bosses() {
   const { state } = useApp()
-  const bosses = allBosses()
+  const early = perksOf(state)?.earlyAccess ?? false
+  const bosses = allBosses().filter((b) => early || !b.unit.earlyAccess)
   const defeated = bosses.filter((b) => state.lessons[b.boss.id]).length
 
   return (

@@ -7,8 +7,10 @@ import { Monster } from '../components/Monster'
 import { Button, LinkButton, cx } from '../components/ui'
 import { Workbench } from '../components/Workbench'
 import type { CheckSummary } from '../components/Workbench'
-import { findBoss, isUnlocked, nextStep, stepPath, stepTitle } from '../content'
+import { findBoss, isEarlyAccessStep, isUnlocked, nextStep, stepPath, stepTitle } from '../content'
+import { dayKey } from '../lib/dates'
 import { XP } from '../lib/gamification'
+import { activeTier, bossRetriesLeft, perksOf, spendBossRetry } from '../lib/plans'
 import { useApp } from '../state/AppContext'
 
 const HEARTS = 3
@@ -18,7 +20,7 @@ type Phase = 'intro' | 'fight' | 'won' | 'lost'
 
 export function BossBattle() {
   const { bossId = '' } = useParams()
-  const { state, earn, logTime } = useApp()
+  const { state, earn, logTime, update } = useApp()
   const reward = useRewardToasts()
   const ref = findBoss(decodeURIComponent(bossId))
 
@@ -42,6 +44,7 @@ export function BossBattle() {
   if (!ref) return <Navigate to="/bosses" replace />
   const { course, boss } = ref
   if (!isUnlocked(course, boss.id, state.lessons)) return <Navigate to="/bosses" replace />
+  if (isEarlyAccessStep(boss.id) && !perksOf(state)?.earlyAccess) return <Navigate to="/plans" replace />
 
   const begin = () => {
     startedAt.current = Date.now()
@@ -83,6 +86,15 @@ export function BossBattle() {
     setHearts(left)
     if (left <= 0) setPhase('lost')
   }
+
+  /** Pro and Max: carry on from the stage that was lost, with full hearts, using one of this week's retries. */
+  const retry = () => {
+    update((s) => spendBossRetry(s, dayKey()))
+    setHearts(HEARTS)
+    setStageCleared(false)
+    setPhase('fight')
+  }
+  const retries = bossRetriesLeft(state, dayKey())
 
   const advance = () => {
     setStage(stage + 1)
@@ -180,7 +192,9 @@ export function BossBattle() {
             <h1 className="mt-5 text-3xl font-semibold tracking-tight">Out of hearts</h1>
             <p className="mt-1.5 text-mute">{boss.monster} won this round — you reached stage {stage + 1} of {boss.stages.length}. Use Run to test your code before you Check.</p>
             <div className="mt-7 flex flex-col gap-2.5">
-              <Button size="lg" onClick={begin}>Try again</Button>
+              {retries > 0 && <Button size="lg" onClick={retry}>Continue from stage {stage + 1} · {retries} {retries === 1 ? 'retry' : 'retries'} left</Button>}
+              <Button size="lg" variant={retries > 0 ? 'secondary' : 'primary'} onClick={begin}>Start again</Button>
+              {!activeTier(state) && <Link to="/plans" className="text-sm font-semibold text-blue hover:underline">Pro and Max members can continue from where they lost</Link>}
               <LinkButton to={`/learn/${course.id}`} variant="secondary" size="lg">Review the unit</LinkButton>
             </div>
           </div>

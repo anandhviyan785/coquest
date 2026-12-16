@@ -1,5 +1,6 @@
 import { dayKey, weekStartOf } from './dates'
 import { leagueFromXp, liveStreak, newUserState } from './gamification'
+import { readPlan, readPlanGems } from './plans'
 import { supabase } from './supabase'
 import type { LangId, Loot, Rarity, UserState, XpAward } from './types'
 
@@ -17,6 +18,10 @@ export const hydrate = (raw: unknown, fallbackName: string): UserState => {
     puzzles: saved.puzzles ?? {},
     gemLog: Array.isArray(saved.gemLog) ? saved.gemLog : [],
     redeemed: Array.isArray(saved.redeemed) ? saved.redeemed.filter((h): h is string => typeof h === 'string') : [],
+    plan: readPlan(saved.plan),
+    planGems: readPlanGems(saved.planGems),
+    // Players from before the plans existed see the comparison once as a pop-up.
+    plansSeen: saved.plansSeen === true,
     // Anyone who already had saved progress before the welcome flow existed skips it.
     onboarded: saved.onboarded ?? true,
   }

@@ -78,6 +78,14 @@ export const isUnlocked = (course: Course, id: string, done: Record<string, unkn
   return at <= 0 || Boolean(done[steps[at - 1]])
 }
 
+/** The course as a learner on this plan sees it: early-access units only for Max members. */
+export const courseFor = (course: Course, earlyAccess: boolean): Course =>
+  earlyAccess || !course.units.some((u) => u.earlyAccess) ? course : { ...course, units: course.units.filter((u) => !u.earlyAccess) }
+
+/** True when the lesson or boss belongs to an early-access unit. */
+export const isEarlyAccessStep = (id: string): boolean =>
+  Boolean((id.startsWith('boss:') ? findBoss(id)?.unit : findLesson(id)?.unit)?.earlyAccess)
+
 export const stepPath = (id: string): string => (id.startsWith('boss:') ? `/boss/${encodeURIComponent(id)}` : `/lesson/${id}`)
 
 export const stepTitle = (id: string): string =>

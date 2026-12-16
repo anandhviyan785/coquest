@@ -1,4 +1,4 @@
-import { BarChart3, CalendarCheck, LogOut, Settings as SettingsIcon, Skull, Store, Swords, Target, Ticket, X } from 'lucide-react'
+import { Award, BadgeCheck, BarChart3, CalendarCheck, LogOut, Settings as SettingsIcon, Skull, Store, Swords, Target, Ticket, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
@@ -37,6 +37,8 @@ const MORE: Array<{ to: string; label: string; icon: LucideIcon }> = [
   { to: '/duels', label: 'Duels', icon: Swords },
   { to: '/daily', label: 'Daily challenge', icon: CalendarCheck },
   { to: '/bosses', label: 'Boss battles', icon: Skull },
+  { to: '/plans', label: 'Pro and Max', icon: BadgeCheck },
+  { to: '/certificates', label: 'Certificates', icon: Award },
   { to: '/stats', label: 'Statistics', icon: BarChart3 },
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
 ]

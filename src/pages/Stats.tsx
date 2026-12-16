@@ -7,6 +7,7 @@ import { addDays, dayKey, lastNDays, parseDay, shortDate, weekStartOf, weekdaySh
 import { totals } from '../lib/gamification'
 import type { LangId } from '../lib/types'
 import { useApp } from '../state/AppContext'
+import { MaxStats } from './MaxStats'
 
 const TOOLTIP = { contentStyle: { background: 'var(--color-card)', border: '2px solid var(--color-line)', color: 'var(--color-ink)', borderRadius: 10, fontSize: 13 }, labelStyle: { color: 'var(--color-mute)' }, cursor: { fill: 'rgba(148,163,184,0.08)' } }
 const AXIS = { tickLine: false, axisLine: false, tick: { fill: 'var(--color-faint)', fontSize: 12 } }
@@ -156,6 +157,7 @@ export function Stats() {
           })}
         </ul>
       </Panel>
+      <MaxStats />
     </div>
   )
 }

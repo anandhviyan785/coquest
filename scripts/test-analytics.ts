@@ -1,6 +1,6 @@
 /**
  * Runs supabase/analytics.sql in an in-memory Postgres (PGlite) and checks CoQuest's own visitor counter:
- * the starting totals (94 visitors, 245 page views), counting, the abuse limits and the owner key.
+ * the starting totals (94 visitors, 245 page views), counting, the abuse limits, and that the browser cannot read the numbers.
  * Also checks the browser-side helpers in src/lib/analytics.ts.
  *   node scripts/test-analytics.ts
  */
@@ -29,18 +29,21 @@ const analyticsSql = readFileSync('supabase/analytics.sql', 'utf8')
 await db.exec(analyticsSql)
 await db.exec(analyticsSql) // safe to run twice
 
-const OWNER_KEY = 'test-owner-key-0123456789abcdef'
-await db.exec(`update public.site_stats_base set owner_key_hash = encode(sha256(convert_to('${OWNER_KEY}', 'UTF8')), 'hex')`)
 
 const V1 = '11111111-1111-4111-8111-111111111111'
 const V2 = '22222222-2222-4222-8222-222222222222'
 
 const asAnon = (ip = '203.0.113.7') => db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.headers', '{"x-forwarded-for":"${ip}, 10.0.0.1"}', false); set role anon;`)
-const asOwner = () => db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;`)
+const asOwner = () => db.exec('reset role')
 const track = (visitor: string, path: string) => db.query('select public.track_page_view($1, $2)', [visitor, path])
 
-interface Stats { visitors: number; pageViews: number; today: { visitors: number; pageViews: number }; daily: { day: string; visitors: number; pageViews: number }[]; topPages: { path: string; pageViews: number }[] }
-const stats = async (key = OWNER_KEY): Promise<Stats> => (await db.query<{ s: Stats }>('select public.get_site_stats($1, 30) as s', [key])).rows[0].s
+interface Stats { visitors: number; pageViews: number; today: { visitors: number; pageViews: number } }
+const STATS_SQL = `select json_build_object(
+  'visitors', b.visitors + (select count(*) from site_visitors),
+  'pageViews', b.page_views + (select count(*) from page_views),
+  'today', (select json_build_object('visitors', count(distinct visitor_id), 'pageViews', count(*)) from page_views where viewed_at >= (now() at time zone 'Asia/Kolkata')::date::timestamp at time zone 'Asia/Kolkata')
+) as s from public.site_stats_base b`
+const stats = async (): Promise<Stats> => (await db.query<{ s: Stats }>(STATS_SQL)).rows[0].s
 const fails = async (fn: () => Promise<unknown>): Promise<boolean> => fn().then(() => false, () => true)
 
 await asOwner()
@@ -55,17 +58,14 @@ await asOwner()
 const after = await stats()
 check('each new visitor and page view is added on top', after.visitors === 96 && after.pageViews === 248, after)
 check("today's numbers count only today", after.today.visitors === 2 && after.today.pageViews === 3, after.today)
-check('the daily series covers 30 days and ends with today', after.daily.length === 30 && after.daily[29].pageViews === 3, after.daily.at(-1))
-check('top pages are ordered by views', after.topPages[0]?.path === '/' && after.topPages[0]?.pageViews === 2, after.topPages)
 
 await asAnon()
 check('a bad path is refused', await fails(() => track(V1, 'https://evil.example/')))
 check('a very long path is refused', await fails(() => track(V1, `/${'a'.repeat(300)}`)))
 check('the browser cannot read raw page views', await fails(() => db.query('select * from public.page_views')))
 check('the browser cannot write the starting totals', await fails(() => db.query('update public.site_stats_base set visitors = 1')))
-check('visitors without the owner key cannot read the totals', await fails(() => stats('wrong-key-0123456789abcdef')))
-check('an empty or short key is refused', await fails(() => stats('')) && await fails(() => stats('short')))
-check('visitors cannot read or change the owner key', await fails(() => db.query('select owner_key_hash from public.site_stats_base')) && await fails(() => db.query("update public.site_stats_base set owner_key_hash = 'x'")))
+check('the browser cannot read the totals or visitors', await fails(() => db.query('select * from public.site_stats_base')) && await fails(() => db.query('select * from public.site_visitors')))
+check('there is no stats function the browser could call', (await db.query("select 1 from pg_proc where proname = 'get_site_stats'")).rows.length === 0)
 
 // One visitor reloading in a loop stops counting after the hourly cap.
 await asAnon('198.51.100.9')

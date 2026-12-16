@@ -3,10 +3,11 @@
 -- new visitor and page view is added on top. Safe to run again: it never resets the counts.
 --
 -- It runs in its own Supabase project (VITE_ANALYTICS_URL / VITE_ANALYTICS_KEY), separate from accounts.
--- Setup (once, in that project's SQL editor):
---   1. Run this whole file.
---   2. Choose the owner key that opens the dashboard at /analytics (only its hash is stored):
---        update public.site_stats_base set owner_key_hash = encode(sha256(convert_to('YOUR-LONG-RANDOM-KEY', 'UTF8')), 'hex');
+-- Setup: run this whole file once in that project's SQL editor. There is no dashboard in the app; the browser
+-- can only add page views. Read the numbers in the SQL editor (or ask Claude):
+--   select b.visitors + (select count(*) from site_visitors) as visitors,
+--          b.page_views + (select count(*) from page_views) as page_views
+--   from site_stats_base b;
 --
 -- What is stored: a random visitor id made by the browser (no name, no account), the page path and the time.
 -- IP addresses are never stored; a salted hash of one is kept for two days only, to stop one address
@@ -17,10 +18,8 @@ create table if not exists public.site_stats_base (
   id boolean primary key default true check (id),
   visitors integer not null check (visitors >= 0),
   page_views integer not null check (page_views >= 0),
-  salt text not null default gen_random_uuid()::text,
-  owner_key_hash text
+  salt text not null default gen_random_uuid()::text
 );
-alter table public.site_stats_base add column if not exists owner_key_hash text;
 insert into public.site_stats_base (id, visitors, page_views) values (true, 94, 245) on conflict (id) do nothing;
 
 create table if not exists public.site_visitors (
@@ -44,7 +43,7 @@ create table if not exists public.visitor_ip_days (
   primary key (ip_hash, day)
 );
 
--- Nothing here is readable or writable from the browser; only the two functions below touch it.
+-- Nothing here is readable or writable from the browser; only track_page_view below touches it.
 alter table public.site_stats_base enable row level security;
 alter table public.site_visitors enable row level security;
 alter table public.page_views enable row level security;
@@ -92,54 +91,8 @@ $$;
 revoke all on function public.track_page_view(uuid, text) from public;
 grant execute on function public.track_page_view(uuid, text) to anon, authenticated;
 
--- ── Reading the numbers (owner key only) ───────────────────────────────────
+-- ── Reading the numbers: not from the browser ──────────────────────────────
+-- An earlier version had a key-protected get_site_stats() for an in-app dashboard. It is removed.
+drop function if exists public.get_site_stats(text, integer);
 drop function if exists public.get_site_stats(integer);
-create or replace function public.get_site_stats(p_key text, p_days integer default 30)
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = public
-as $$
-declare
-  v_days integer := least(greatest(coalesce(p_days, 30), 1), 365);
-  v_today date := (now() at time zone 'Asia/Kolkata')::date;
-  v_from date;
-  v_from_ts timestamptz;
-  v_today_ts timestamptz;
-  v_base site_stats_base;
-begin
-  select * into v_base from site_stats_base where id;
-  if p_key is null or length(p_key) < 16 or v_base.owner_key_hash is null
-     or encode(sha256(convert_to(p_key, 'UTF8')), 'hex') <> v_base.owner_key_hash then
-    raise exception 'not_allowed' using errcode = '42501';
-  end if;
-  v_from := v_today - (v_days - 1);
-  v_from_ts := v_from::timestamp at time zone 'Asia/Kolkata';
-  v_today_ts := v_today::timestamp at time zone 'Asia/Kolkata';
-
-  return jsonb_build_object(
-    'visitors', v_base.visitors + (select count(*) from site_visitors),
-    'pageViews', v_base.page_views + (select count(*) from page_views),
-    'today', (
-      select jsonb_build_object('visitors', count(distinct visitor_id), 'pageViews', count(*))
-      from page_views where viewed_at >= v_today_ts
-    ),
-    'daily', (
-      select coalesce(jsonb_agg(jsonb_build_object('day', d.day, 'visitors', coalesce(s.visitors, 0), 'pageViews', coalesce(s.views, 0)) order by d.day), '[]'::jsonb)
-      from (select g::date as day from generate_series(v_from::timestamp, v_today::timestamp, interval '1 day') g) d
-      left join (
-        select (viewed_at at time zone 'Asia/Kolkata')::date as day, count(distinct visitor_id) as visitors, count(*) as views
-        from page_views where viewed_at >= v_from_ts group by 1
-      ) s on s.day = d.day
-    ),
-    'topPages', (
-      select coalesce(jsonb_agg(jsonb_build_object('path', t.path, 'pageViews', t.n) order by t.n desc, t.path), '[]'::jsonb)
-      from (select path, count(*) as n from page_views where viewed_at >= v_from_ts group by path order by n desc, path limit 10) t
-    )
-  );
-end;
-$$;
-
-revoke all on function public.get_site_stats(text, integer) from public;
-grant execute on function public.get_site_stats(text, integer) to anon, authenticated;
+alter table public.site_stats_base drop column if exists owner_key_hash;

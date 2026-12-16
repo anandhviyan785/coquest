@@ -47,7 +47,14 @@ export interface Boss {
   stages: Exercise[]
 }
 
-export interface Unit { id: string; title: string; lessons: Lesson[]; boss?: Boss }
+export interface Unit {
+  id: string
+  title: string
+  lessons: Lesson[]
+  boss?: Boss
+  /** New units Max members try first. Hidden from everyone else until the flag is removed. */
+  earlyAccess?: boolean
+}
 
 export interface Course { id: LangId; name: string; tagline: string; units: Unit[] }
 
@@ -120,6 +127,26 @@ export interface UserState {
   gemLog: GemTx[]
   /** Hashes of redeem codes this account has used, so each works once. */
   redeemed: string[]
+  /** The paid plan (Pro or Max) unlocked with a Polar licence key, or null on the free plan. */
+  plan: PlanState | null
+  /** Plans whose welcome gems this account has already received, so they are given once. */
+  planGems: PlanTier[]
+  /** True once the learner has seen the Free, Pro and Max comparison (in the welcome flow or as a pop-up). */
+  plansSeen: boolean
+}
+
+export type PlanTier = 'pro' | 'max'
+
+export interface PlanState {
+  tier: PlanTier
+  /** The licence key from the Polar receipt e-mail. */
+  key: string
+  /** When the key was first activated here, and when Polar last confirmed it (ISO times). */
+  activatedAt: string
+  checkedAt: string
+  /** Week start (YYYY-MM-DD) the weekly perks were last given for, and boss retries used that week. */
+  perksWeek: string
+  retriesUsed: number
 }
 
 export type Rarity = 'rare' | 'epic' | 'legendary'

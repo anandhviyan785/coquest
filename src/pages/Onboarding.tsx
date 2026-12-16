@@ -9,6 +9,7 @@ import { NameQuestion } from '../components/NameQuestion'
 import { Mascot } from '../components/Mascot'
 import type { Motion } from '../components/Mascot'
 import { OptionButton } from '../components/OptionButton'
+import { PlanComparison } from '../components/PlanComparison'
 import { Button, ScreenFooter, cx } from '../components/ui'
 import { COURSES, courseById } from '../content'
 import { GENERAL_BENEFITS, LEVELS, REASONS, WITH_CODE } from '../content/onboarding'
@@ -22,7 +23,7 @@ import { useApp } from '../state/AppContext'
  * The welcome flow for new players. QUEST asks a question per screen and reacts with an animation
  * that suits it: waving hello, bouncing with excitement, tilting its head, thinking, cheering.
  */
-const STEPS = ['hi', 'excited', 'name', 'language', 'why', 'wow', 'level', 'achieve', 'goal', 'remind', 'done'] as const
+const STEPS = ['hi', 'excited', 'name', 'language', 'why', 'wow', 'level', 'achieve', 'goal', 'remind', 'done', 'plans'] as const
 type Step = (typeof STEPS)[number]
 
 const DEFAULT_GOAL = 50
@@ -143,7 +144,7 @@ export function Onboarding() {
   const finish = () => {
     const language = answers.language ?? 'python'
     finishGreeting()
-    patch({ onboarded: true, dailyGoal: answers.goal ?? DEFAULT_GOAL, profile: { language, reason: answers.reason, level: answers.level, reminders: answers.reminders } })
+    patch({ onboarded: true, plansSeen: true, dailyGoal: answers.goal ?? DEFAULT_GOAL, profile: { language, reason: answers.reason, level: answers.level, reminders: answers.reminders } })
     navigate(`/learn/${language}`, { replace: true })
   }
 
@@ -250,6 +251,14 @@ export function Onboarding() {
             <span className="mt-1 block text-[17px] font-semibold text-body">Your first {course?.name ?? 'coding'} lesson is ready.</span>
           </Scene>
         )
+      case 'plans':
+        return (
+          <>
+            <Scene layout="row" expression="happy" motion="nod">Learning is free forever. Want extra perks too?</Scene>
+            <div className="mt-6"><PlanComparison onFree={finish} /></div>
+            <p className="mt-3 text-center text-[13px] text-faint">You can see these plans any time from More, then Pro and Max.</p>
+          </>
+        )
     }
   })()
 
@@ -258,7 +267,7 @@ export function Onboarding() {
   return (
     <div className="flex h-full flex-col bg-card">
       <header className="mx-auto flex w-full max-w-[1008px] shrink-0 items-center gap-4 px-4 pb-2 pt-6">
-        <button onClick={back} aria-label="Back" className={cx('text-faint hover:text-mute', (index === 0 || step === 'done') && 'invisible')}><ArrowLeft size={26} strokeWidth={3} /></button>
+        <button onClick={back} aria-label="Back" className={cx('text-faint hover:text-mute', (index === 0 || step === 'done' || step === 'plans') && 'invisible')}><ArrowLeft size={26} strokeWidth={3} /></button>
         <div className="h-4 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={STEPS.length} aria-label="Welcome progress">
           <div className="relative h-full rounded-full bg-gold transition-[width] duration-500" style={{ width: `${((index + 1) / STEPS.length) * 100}%` }}>
             <span className="absolute inset-x-2 top-[22%] h-[22%] rounded-full bg-white/30" />
@@ -266,11 +275,11 @@ export function Onboarding() {
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto">
-        <div key={step} className="animate-rise mx-auto w-full max-w-[600px] px-4 py-6">{content}</div>
+      <div className="flex flex-1 flex-col overflow-y-auto">
+        <div key={step} className={cx('animate-rise mx-auto w-full max-w-[600px] px-4 py-6', step === 'level' && 'my-auto')}>{content}</div>
       </div>
 
-      <ScreenFooter>
+      {step !== 'plans' && <ScreenFooter>
         {step === 'remind' && !reminderNote ? (
           <>
             <Button size="lg" variant="ghost" className="order-2 w-full sm:order-1 sm:w-auto" onClick={next} disabled={busy}>Not now</Button>
@@ -279,10 +288,10 @@ export function Onboarding() {
         ) : (
           <>
             <span />
-            <Button size="lg" className={wide} onClick={step === 'done' ? finish : advance} disabled={!canContinue}>{step === 'done' ? 'Start learning' : 'Continue'}</Button>
+            <Button size="lg" className={wide} onClick={step === 'done' ? next : advance} disabled={!canContinue}>Continue</Button>
           </>
         )}
-      </ScreenFooter>
+      </ScreenFooter>}
     </div>
   )
 }

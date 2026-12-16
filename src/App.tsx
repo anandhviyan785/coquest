@@ -6,9 +6,12 @@ import { wasHereBefore } from './lib/remember'
 import { applySeo } from './lib/useSeo'
 import { useDailyReminder } from './lib/useDailyReminder'
 import { usePageViews } from './lib/usePageViews'
+import { usePlanSync } from './lib/usePlanSync'
+import { PlansPopup } from './components/PlansPopup'
 import { usePushSync } from './lib/usePushSync'
 import { Auth } from './pages/Auth'
 import { Landing } from './pages/public/Landing'
+import { CertificateView } from './pages/public/CertificateView'
 import { NotFound, NotFoundBody } from './pages/public/NotFound'
 import { SeoPage } from './pages/public/SeoPage'
 import { useApp } from './state/AppContext'
@@ -33,6 +36,8 @@ const Quests = lazy(() => import('./pages/Quests').then((m) => ({ default: m.Que
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })))
 const Shop = lazy(() => import('./pages/Shop').then((m) => ({ default: m.Shop })))
 const WelcomeBack = lazy(() => import('./pages/WelcomeBack').then((m) => ({ default: m.WelcomeBack })))
+const Plans = lazy(() => import('./pages/Plans').then((m) => ({ default: m.Plans })))
+const Certificates = lazy(() => import('./pages/Certificates').then((m) => ({ default: m.Certificates })))
 const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })))
 const Analytics = lazy(() => import('./pages/Analytics').then((m) => ({ default: m.Analytics })))
 
@@ -58,6 +63,7 @@ export default function App() {
   useDailyReminder()
   usePushSync()
   usePageViews()
+  usePlanSync()
   const publicPage = pageByPath(pathname)
   usePrivateSeo(isAppPath(pathname) && status !== 'loading', pathname)
 
@@ -65,6 +71,8 @@ export default function App() {
   if (publicPage) return <SeoPage page={publicPage} />
   // The owner's analytics opens with its own key, signed in or not.
   if (pathname === '/analytics') return <Suspense fallback={<Loading />}><Analytics /></Suspense>
+  // Shared certificate links open for anyone, signed in or not.
+  if (pathname === '/certificate') return <CertificateView />
   if (status === 'loading') return <Loading />
   if (status === 'signedOut') {
     // Players who have signed in on this browser before go straight to the log-in form.
@@ -78,6 +86,7 @@ export default function App() {
 
   return (
     <Suspense fallback={<Loading />}>
+      <PlansPopup />
       <Routes>
         {/* Focused, full-screen flows */}
         {/* Signed-in players who land on the log-in page (just logged in) go to their path */}
@@ -108,6 +117,8 @@ export default function App() {
           <Route path="/puzzle" element={<PuzzlePage />} />
           <Route path="/duels" element={<Duels />} />
           <Route path="/stats" element={<Stats />} />
+          <Route path="/plans" element={<Plans />} />
+          <Route path="/certificates" element={<Certificates />} />
           <Route path="*" element={<NotFoundBody />} />
         </Route>
       </Routes>

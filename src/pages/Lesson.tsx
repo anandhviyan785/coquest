@@ -14,7 +14,8 @@ import type { Verdict } from '../components/lesson/QuestionStep'
 import { TeachStep } from '../components/lesson/TeachStep'
 import { Workbench } from '../components/Workbench'
 import type { CheckSummary } from '../components/Workbench'
-import { findLesson, isUnlocked, nextStep, stepPath, stepTitle } from '../content'
+import { findLesson, isEarlyAccessStep, isUnlocked, nextStep, stepPath, stepTitle } from '../content'
+import { perksOf } from '../lib/plans'
 import { XP, gemsForXp, liveStreak } from '../lib/gamification'
 import { lastStreakCelebration, markStreakCelebrated, shouldCelebrateStreak } from '../lib/streakShare'
 import { withName } from '../lib/greeting'
@@ -75,6 +76,7 @@ export function LessonPage() {
   if (!ref) return <Navigate to="/" replace />
   const { course, lesson } = ref
   if (!isUnlocked(course, lesson.id, state.lessons)) return <Navigate to={`/learn/${course.id}`} replace />
+  if (isEarlyAccessStep(lesson.id) && !perksOf(state)?.earlyAccess) return <Navigate to="/plans" replace />
 
   // Step 0 is the lesson's title card; steps 1..flow.length play the flow; the last is the summary.
   const totalSteps = flow.length + 1

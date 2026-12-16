@@ -6,7 +6,8 @@ import { LanguagePicker } from '../components/LanguagePicker'
 import { Mascot } from '../components/Mascot'
 import { QuestCheer } from '../components/QuestCheer'
 import { LinkButton, cx } from '../components/ui'
-import { COURSES, courseById, findBoss, findLesson, isUnlocked, nextStep, stepPath } from '../content'
+import { COURSES, courseById, courseFor, findBoss, findLesson, isUnlocked, nextStep, stepPath } from '../content'
+import { perksOf } from '../lib/plans'
 import { XP } from '../lib/gamification'
 import { COMPILER_HELP, compilerConfigured, needsCompiler } from '../lib/runner'
 import type { Course, LangId, Unit } from '../lib/types'
@@ -156,7 +157,8 @@ export function Learn() {
       return ''
     }
   })()
-  const course = courseById(courseId ?? '') ?? courseById(state.profile.language ?? '') ?? courseById(remembered) ?? COURSES[0]
+  const fullCourse = courseById(courseId ?? '') ?? courseById(state.profile.language ?? '') ?? courseById(remembered) ?? COURSES[0]
+  const course = courseFor(fullCourse, perksOf(state)?.earlyAccess ?? false)
   const current = nextStep(course, state.lessons)
   const [selected, setSelected] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)

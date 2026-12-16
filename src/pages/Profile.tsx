@@ -7,7 +7,8 @@ import { AVATAR_EXPRESSIONS, Avatar, fileToAvatar } from '../components/Avatar'
 import { BoltIcon, LeagueIcon, MedalIcon } from '../components/icons'
 import { StreakFlame } from '../components/StreakFlame'
 import { MascotAvatar } from '../components/Mascot'
-import { PlayerBadges } from '../components/PlayerBadge'
+import { PlanBadge, PlayerBadges } from '../components/PlayerBadge'
+import { activeTier } from '../lib/plans'
 import { useBadges } from '../lib/useBadges'
 import { Bar, Button, Modal, cx } from '../components/ui'
 import { COURSES, courseProgress } from '../content'
@@ -72,7 +73,7 @@ export function Profile() {
       </div>
 
       <div className="border-b-2 border-line pb-6 pt-6">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h1 className="min-w-0 truncate text-[26px] font-bold leading-tight text-ink">{state.username}</h1><PlayerBadges badges={userId ? badges[userId] : undefined} /></div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h1 className="min-w-0 truncate text-[26px] font-bold leading-tight text-ink">{state.username}</h1><PlayerBadges badges={userId ? badges[userId] : undefined} /><PlanBadge tier={activeTier(state)} />{!activeTier(state) && <Link to="/plans" className="rounded-full border-2 border-blue px-2.5 py-0.5 text-[12px] font-black uppercase tracking-wide text-blue hover:bg-blue-soft">Get Pro</Link>}</div>
         <p className="text-[15px] text-faint">Level {level}{!cloud && ' · local profile'}</p>
         <p className="mt-2 text-[17px] text-body">Joined {new Date(state.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>
         {courses.length > 0 && (
