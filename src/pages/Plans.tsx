@@ -1,17 +1,17 @@
-import { KeyRound } from 'lucide-react'
+import { KeyRound, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { PlanComparison } from '../components/PlanComparison'
 import { PlanBadge } from '../components/PlayerBadge'
 import { Button, PageHeader, Panel } from '../components/ui'
 import { dayKey } from '../lib/dates'
-import { PERKS, POLAR, activatePlan, activeTier, bossRetriesLeft, endPlan } from '../lib/plans'
-import { LICENCE_MESSAGE, checkLicence, cleanKey } from '../lib/polar'
+import { POLAR, activeTier, bossRetriesLeft, endPlan } from '../lib/plans'
+import { useActivatePlan, useCheckoutClaim } from '../lib/useActivatePlan'
 import type { PlanTier } from '../lib/types'
 import { useApp } from '../state/AppContext'
 
 function ActivateKey() {
-  const { state, update, notify } = useApp()
+  const activate = useActivatePlan()
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -20,17 +20,13 @@ function ActivateKey() {
     event.preventDefault()
     setBusy(true)
     setError(null)
-    const result = await checkLicence(key)
+    const failure = await activate(key)
     setBusy(false)
-    if (!result.ok) {
-      setError(LICENCE_MESSAGE[result.reason])
+    if (failure) {
+      setError(failure)
       return
     }
-    const firstGems = !state.planGems.includes(result.tier)
-    update((s) => activatePlan(s, result.tier, cleanKey(key), dayKey()))
     setKey('')
-    const perks = PERKS[result.tier]
-    notify({ kind: 'achievement', title: `Welcome to CoQuest ${perks.name}`, body: firstGems ? `${perks.welcomeGems.toLocaleString()} gems added. Your perks are on.` : 'Your perks are on.' })
   }
 
   return (
@@ -62,6 +58,16 @@ function CurrentPlan({ tier }: { tier: PlanTier }) {
   )
 }
 
+/** Shown while a buyer returning from Polar checkout gets their plan switched on. */
+function CheckoutClaim() {
+  const status = useCheckoutClaim()
+  if (status.kind === 'idle' || status.kind === 'done') return null
+  if (status.kind === 'working') {
+    return <Panel className="flex items-center gap-3 p-5 font-bold text-ink"><Loader2 size={20} className="animate-spin text-blue" />Thanks for subscribing! Switching your plan on…</Panel>
+  }
+  return <Panel className="p-5 text-[15px] font-semibold text-body" >{status.message}</Panel>
+}
+
 /** CoQuest Pro and Max: what each includes, where to buy it and where to enter the licence key. */
 export function Plans() {
   const { state } = useApp()
@@ -69,6 +75,7 @@ export function Plans() {
   return (
     <div className="space-y-5">
       <PageHeader title="Plans" subtitle="Every lesson is free. Pro and Max add rewards, perks and tools for serious learners." />
+      <CheckoutClaim />
       {tier && <CurrentPlan tier={tier} />}
       <PlanComparison current={tier} />
       <ActivateKey />

@@ -1,4 +1,4 @@
-import { Award, BadgeCheck, BarChart3, CalendarCheck, LogOut, Settings as SettingsIcon, Skull, Store, Swords, Target, X } from 'lucide-react'
+import { Award, BadgeCheck, BarChart3, CreditCard, CalendarCheck, LogOut, Settings as SettingsIcon, Skull, Store, Swords, Target, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
@@ -16,6 +16,7 @@ import { Wordmark } from './Wordmark'
 import { StreakFlame } from './StreakFlame'
 import { flameLook } from '../lib/flameLook'
 import { BoltIcon, ChestIcon, GemIcon, LeagueIcon, LearnIcon, MoreIcon, PracticeIcon, QuestsIcon, RewardsIcon } from './icons'
+import { POLAR } from '../lib/plans'
 import { Bar, Ring, cx } from './ui'
 
 interface NavItem { to: string; label: string; icon: (props: { size?: number }) => ReactNode; match: string[] }
@@ -83,7 +84,7 @@ function MoreMenu() {
   return (
     <div ref={ref} className="relative">
       <button onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu" className={cx(navClass(active || open), 'w-full')}>
-        <MoreIcon size={32} />More
+        <MoreIcon size={32} />Settings
       </button>
       {open && (
         <div ref={popupRef} role="menu" className="animate-pop absolute bottom-0 left-full z-50 ml-3 w-60 overflow-hidden rounded-2xl border-2 border-line bg-card py-2 shadow-xl">
@@ -92,6 +93,9 @@ function MoreMenu() {
               <Icon size={18} strokeWidth={2.4} />{label}
             </NavLink>
           ))}
+          <a role="menuitem" href={POLAR.portal} target="_blank" rel="noopener noreferrer" className="label flex w-full items-center gap-3 border-t-2 border-line px-5 py-3 text-[13px] text-mute hover:bg-surface">
+            <CreditCard size={18} strokeWidth={2.4} />Cancel subscription
+          </a>
           <button role="menuitem" onClick={() => signOut().catch((err: unknown) => notify({ kind: 'error', title: 'Could not sign out', body: err instanceof Error ? err.message : undefined }))} className="label flex w-full items-center gap-3 border-t-2 border-line px-5 py-3 text-[13px] text-mute hover:bg-surface">
             <LogOut size={18} strokeWidth={2.4} />Sign out
           </button>

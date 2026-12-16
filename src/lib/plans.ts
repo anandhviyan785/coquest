@@ -62,7 +62,7 @@ export const POLAR = {
     pro: 'https://buy.polar.sh/polar_cl_TfJKslyWVWGIQdhecw9CDav0y9VkrK3QNL7Po2Zk9KX',
     max: 'https://buy.polar.sh/polar_cl_5ZVcv7GSgCZOlBTt0U1YvTCUyBfMSpD1I2oEy4BG1Ir',
   } as Record<PlanTier, string>,
-  portal: '',
+  portal: 'https://polar.sh/coquest/portal',
 }
 
 const HOUR_MS = 60 * 60 * 1000
