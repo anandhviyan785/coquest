@@ -57,7 +57,7 @@ export const POLAR = {
   /** Turn on once Polar approves the organization; until then checkout shows "Coming soon". */
   live: true,
   organizationId: '85c899b2-29c8-4bb8-873b-0dcd65a3afc2',
-  benefits: { pro: '', max: '' } as Record<PlanTier, string>,
+  benefits: { pro: '030ad7d6-7901-47ee-9278-2364d9273d9d', max: '07b69cbc-4e25-41ae-b769-6c7129835932' } as Record<PlanTier, string>,
   checkout: {
     pro: 'https://buy.polar.sh/polar_cl_TfJKslyWVWGIQdhecw9CDav0y9VkrK3QNL7Po2Zk9KX',
     max: 'https://buy.polar.sh/polar_cl_5ZVcv7GSgCZOlBTt0U1YvTCUyBfMSpD1I2oEy4BG1Ir',
