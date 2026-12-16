@@ -10,13 +10,13 @@ const SOURCE_LABEL: Record<HistoryKind, string> = {
   lesson: 'Lessons', boss: 'Boss battles', daily: 'Daily challenges', duel: 'Duels', reward: 'Rewards', puzzle: 'Daily puzzles',
 }
 
-function Locked() {
+export function StatsLocked() {
   return (
     <Panel className="flex flex-wrap items-center gap-4 p-6">
       <Lock size={28} className="text-faint" />
       <div className="min-w-0 flex-1">
         <p className="font-bold text-ink">Detailed stats come with CoQuest Max</p>
-        <p className="text-sm text-mute">Accuracy for every unit, the topics to review next and where your XP comes from.</p>
+        <p className="text-sm text-mute">Your time and XP charts, accuracy for every unit, the topics to review next and where your XP comes from.</p>
       </div>
       <LinkButton to="/plans">See plans</LinkButton>
     </Panel>
@@ -26,7 +26,7 @@ function Locked() {
 /** The CoQuest Max part of the Statistics page. */
 export function MaxStats() {
   const { state } = useApp()
-  if (!perksOf(state)?.detailedStats) return <Locked />
+  if (!perksOf(state)?.detailedStats) return <StatsLocked />
 
   const units = unitStats(state)
   const focus = focusUnits(units)

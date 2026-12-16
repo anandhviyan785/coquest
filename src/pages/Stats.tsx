@@ -7,7 +7,8 @@ import { addDays, dayKey, lastNDays, parseDay, shortDate, weekStartOf, weekdaySh
 import { totals } from '../lib/gamification'
 import type { LangId } from '../lib/types'
 import { useApp } from '../state/AppContext'
-import { MaxStats } from './MaxStats'
+import { perksOf } from '../lib/plans'
+import { MaxStats, StatsLocked } from './MaxStats'
 
 const TOOLTIP = { contentStyle: { background: 'var(--color-card)', border: '2px solid var(--color-line)', color: 'var(--color-ink)', borderRadius: 10, fontSize: 13 }, labelStyle: { color: 'var(--color-mute)' }, cursor: { fill: 'rgba(148,163,184,0.08)' } }
 const AXIS = { tickLine: false, axisLine: false, tick: { fill: 'var(--color-faint)', fontSize: 12 } }
@@ -43,7 +44,21 @@ function Heatmap({ xpByDay, goal }: { xpByDay: (key: string) => number; goal: nu
   )
 }
 
+/** Statistics are a CoQuest Max perk; everyone else sees what they would get. */
 export function Stats() {
+  const { state } = useApp()
+  if (!perksOf(state)?.detailedStats) {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Statistics" subtitle="Charts and insights about how you learn." />
+        <StatsLocked />
+      </div>
+    )
+  }
+  return <StatsBody />
+}
+
+function StatsBody() {
   const { state, weeklyXp } = useApp()
   const today = dayKey()
   const sum = totals(state)
