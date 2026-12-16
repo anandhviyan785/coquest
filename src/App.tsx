@@ -5,6 +5,7 @@ import { isAppPath, pageByPath } from './content/seo'
 import { wasHereBefore } from './lib/remember'
 import { applySeo } from './lib/useSeo'
 import { useDailyReminder } from './lib/useDailyReminder'
+import { usePageViews } from './lib/usePageViews'
 import { usePushSync } from './lib/usePushSync'
 import { Auth } from './pages/Auth'
 import { Landing } from './pages/public/Landing'
@@ -33,6 +34,7 @@ const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m
 const Shop = lazy(() => import('./pages/Shop').then((m) => ({ default: m.Shop })))
 const WelcomeBack = lazy(() => import('./pages/WelcomeBack').then((m) => ({ default: m.WelcomeBack })))
 const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })))
+const Analytics = lazy(() => import('./pages/Analytics').then((m) => ({ default: m.Analytics })))
 
 function Loading() {
   return (
@@ -55,6 +57,7 @@ export default function App() {
   const { pathname } = useLocation()
   useDailyReminder()
   usePushSync()
+  usePageViews()
   const publicPage = pageByPath(pathname)
   usePrivateSeo(isAppPath(pathname) && status !== 'loading', pathname)
 
@@ -103,6 +106,7 @@ export default function App() {
           <Route path="/puzzle" element={<PuzzlePage />} />
           <Route path="/duels" element={<Duels />} />
           <Route path="/stats" element={<Stats />} />
+          <Route path="/analytics" element={<Analytics />} />
           <Route path="*" element={<NotFoundBody />} />
         </Route>
       </Routes>
