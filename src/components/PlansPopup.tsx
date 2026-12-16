@@ -32,7 +32,7 @@ export function PlansPopup() {
           </div>
         </div>
         <PlanComparison onFree={close} />
-        <p className="mt-3 text-center text-[13px] text-faint">You can see these plans any time from More, then Pro and Max.</p>
+        <p className="mt-3 text-center text-[13px] text-faint">You can see these plans any time from More, then Plans.</p>
       </div>
     </div>
   )

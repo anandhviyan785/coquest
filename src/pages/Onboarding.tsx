@@ -256,7 +256,7 @@ export function Onboarding() {
           <>
             <Scene layout="row" expression="happy" motion="nod">Learning is free forever. Want extra perks too?</Scene>
             <div className="mt-6"><PlanComparison onFree={finish} /></div>
-            <p className="mt-3 text-center text-[13px] text-faint">You can see these plans any time from More, then Pro and Max.</p>
+            <p className="mt-3 text-center text-[13px] text-faint">You can see these plans any time from More, then Plans.</p>
           </>
         )
     }
