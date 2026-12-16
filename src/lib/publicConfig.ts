@@ -11,6 +11,9 @@ export interface PublicConfig {
   pistonUrl: string
   /** Public VAPID key for push reminders (the private half is a server secret). Empty when push is off. */
   vapidPublicKey: string
+  /** CoQuest's own visitor counter (supabase/analytics.sql). A separate project, so accounts can stay in local mode. */
+  analyticsUrl?: string
+  analyticsKey?: string
   problems: string[]
 }
 
@@ -72,7 +75,22 @@ export const parsePublicConfig = (env: RawEnv): PublicConfig => {
     vapidPublicKey = ''
   }
 
-  return { supabaseUrl, supabaseAnonKey, googleClientId, pistonUrl, vapidPublicKey, problems }
+  let analyticsUrl: string | undefined
+  let analyticsKey: string | undefined
+  const rawAnalyticsUrl = text(env, 'VITE_ANALYTICS_URL')
+  const rawAnalyticsKey = text(env, 'VITE_ANALYTICS_KEY')
+  if (rawAnalyticsUrl || rawAnalyticsKey) {
+    const url = safeUrl(rawAnalyticsUrl)
+    const keyOk = JWT_LIKE.test(rawAnalyticsKey) || PUBLISHABLE_KEY.test(rawAnalyticsKey)
+    if (!url) problems.push('VITE_ANALYTICS_URL must be an https URL')
+    if (!keyOk) problems.push('VITE_ANALYTICS_KEY must be the anon (public) or publishable key')
+    if (url && keyOk) {
+      analyticsUrl = url
+      analyticsKey = rawAnalyticsKey
+    }
+  }
+
+  return { supabaseUrl, supabaseAnonKey, googleClientId, pistonUrl, vapidPublicKey, analyticsUrl, analyticsKey, problems }
 }
 
 const viteEnv = ((import.meta as ImportMeta & { env?: RawEnv }).env ?? {}) as RawEnv

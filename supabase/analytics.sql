@@ -2,12 +2,11 @@
 -- The totals start from what Vercel counted before this existed (94 visitors, 245 page views) and every
 -- new visitor and page view is added on top. Safe to run again: it never resets the counts.
 --
--- Setup (once, in the Supabase SQL editor):
+-- It runs in its own Supabase project (VITE_ANALYTICS_URL / VITE_ANALYTICS_KEY), separate from accounts.
+-- Setup (once, in that project's SQL editor):
 --   1. Run this whole file.
---   2. Let your own account open the dashboard at /analytics (use the email you sign in to CoQuest with):
---        insert into public.analytics_admins (user_id)
---        select id from auth.users where email = 'YOUR-EMAIL-HERE'
---        on conflict do nothing;
+--   2. Choose the owner key that opens the dashboard at /analytics (only its hash is stored):
+--        update public.site_stats_base set owner_key_hash = encode(sha256(convert_to('YOUR-LONG-RANDOM-KEY', 'UTF8')), 'hex');
 --
 -- What is stored: a random visitor id made by the browser (no name, no account), the page path and the time.
 -- IP addresses are never stored; a salted hash of one is kept for two days only, to stop one address
@@ -18,8 +17,10 @@ create table if not exists public.site_stats_base (
   id boolean primary key default true check (id),
   visitors integer not null check (visitors >= 0),
   page_views integer not null check (page_views >= 0),
-  salt text not null default gen_random_uuid()::text
+  salt text not null default gen_random_uuid()::text,
+  owner_key_hash text
 );
+alter table public.site_stats_base add column if not exists owner_key_hash text;
 insert into public.site_stats_base (id, visitors, page_views) values (true, 94, 245) on conflict (id) do nothing;
 
 create table if not exists public.site_visitors (
@@ -43,17 +44,12 @@ create table if not exists public.visitor_ip_days (
   primary key (ip_hash, day)
 );
 
-create table if not exists public.analytics_admins (
-  user_id uuid primary key references auth.users (id) on delete cascade
-);
-
 -- Nothing here is readable or writable from the browser; only the two functions below touch it.
 alter table public.site_stats_base enable row level security;
 alter table public.site_visitors enable row level security;
 alter table public.page_views enable row level security;
 alter table public.visitor_ip_days enable row level security;
-alter table public.analytics_admins enable row level security;
-revoke all on public.site_stats_base, public.site_visitors, public.page_views, public.visitor_ip_days, public.analytics_admins
+revoke all on public.site_stats_base, public.site_visitors, public.page_views, public.visitor_ip_days
   from anon, authenticated;
 
 -- ── Counting a page view (called by every visitor's browser) ───────────────
@@ -96,8 +92,9 @@ $$;
 revoke all on function public.track_page_view(uuid, text) from public;
 grant execute on function public.track_page_view(uuid, text) to anon, authenticated;
 
--- ── Reading the numbers (owners only) ──────────────────────────────────────
-create or replace function public.get_site_stats(p_days integer default 30)
+-- ── Reading the numbers (owner key only) ───────────────────────────────────
+drop function if exists public.get_site_stats(integer);
+create or replace function public.get_site_stats(p_key text, p_days integer default 30)
 returns jsonb
 language plpgsql
 stable
@@ -112,13 +109,14 @@ declare
   v_today_ts timestamptz;
   v_base site_stats_base;
 begin
-  if auth.uid() is null or not exists (select 1 from analytics_admins where user_id = auth.uid()) then
+  select * into v_base from site_stats_base where id;
+  if p_key is null or length(p_key) < 16 or v_base.owner_key_hash is null
+     or encode(sha256(convert_to(p_key, 'UTF8')), 'hex') <> v_base.owner_key_hash then
     raise exception 'not_allowed' using errcode = '42501';
   end if;
   v_from := v_today - (v_days - 1);
   v_from_ts := v_from::timestamp at time zone 'Asia/Kolkata';
   v_today_ts := v_today::timestamp at time zone 'Asia/Kolkata';
-  select * into v_base from site_stats_base where id;
 
   return jsonb_build_object(
     'visitors', v_base.visitors + (select count(*) from site_visitors),
@@ -143,5 +141,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_site_stats(integer) from public, anon;
-grant execute on function public.get_site_stats(integer) to authenticated;
+revoke all on function public.get_site_stats(text, integer) from public;
+grant execute on function public.get_site_stats(text, integer) to anon, authenticated;

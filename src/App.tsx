@@ -63,6 +63,8 @@ export default function App() {
 
   // Public landing pages are open to everyone, signed in or not.
   if (publicPage) return <SeoPage page={publicPage} />
+  // The owner's analytics opens with its own key, signed in or not.
+  if (pathname === '/analytics') return <Suspense fallback={<Loading />}><Analytics /></Suspense>
   if (status === 'loading') return <Loading />
   if (status === 'signedOut') {
     // Players who have signed in on this browser before go straight to the log-in form.
@@ -106,7 +108,6 @@ export default function App() {
           <Route path="/puzzle" element={<PuzzlePage />} />
           <Route path="/duels" element={<Duels />} />
           <Route path="/stats" element={<Stats />} />
-          <Route path="/analytics" element={<Analytics />} />
           <Route path="*" element={<NotFoundBody />} />
         </Route>
       </Routes>
