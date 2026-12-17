@@ -1,10 +1,11 @@
 import { Loader2 } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { PlanComparison } from '../components/PlanComparison'
 import { PlanBadge } from '../components/PlayerBadge'
-import { PageHeader, Panel } from '../components/ui'
+import { Button, PageHeader, Panel } from '../components/ui'
 import { dayKey } from '../lib/dates'
 import { POLAR, activeTier, bossRetriesLeft } from '../lib/plans'
+import { PLAN_ERROR_MESSAGE } from '../lib/planApi'
 import { useCheckoutReturn, useRefreshPlan } from '../lib/useAccountPlan'
 import type { PlanTier } from '../lib/types'
 import { useApp } from '../state/AppContext'
@@ -33,27 +34,48 @@ function CheckoutReturn() {
   return <Panel className="p-5 text-[15px] font-semibold text-body">{status.message}</Panel>
 }
 
-/** On the free plan, checks once whether this account already subscribes (bought on another device, say). */
-function useCheckOnce(tier: PlanTier | null) {
+type Check = { kind: 'idle' | 'checking' } | { kind: 'failed'; message: string }
+
+/** On the free plan, asks the server whether this account already subscribes, and says why if it cannot tell. */
+function useAccountCheck(tier: PlanTier | null): { check: Check; run: () => void } {
   const { cloud, userId } = useApp()
   const refresh = useRefreshPlan()
+  const [check, setCheck] = useState<Check>({ kind: 'idle' })
+  const run = useCallback(() => {
+    setCheck({ kind: 'checking' })
+    void refresh().then((result) => {
+      const silent = result.ok || result.reason === 'signed_out'
+      setCheck(silent ? { kind: 'idle' } : { kind: 'failed', message: PLAN_ERROR_MESSAGE[result.reason] })
+    })
+  }, [refresh])
   const asked = useRef(false)
   useEffect(() => {
     if (asked.current || tier || !cloud || !userId) return
     asked.current = true
-    void refresh()
-  }, [tier, cloud, userId, refresh])
+    run()
+  }, [tier, cloud, userId, run])
+  return { check, run }
+}
+
+function CheckFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <Panel className="flex flex-wrap items-center gap-4 p-5">
+      <p role="alert" className="min-w-0 flex-1 text-[15px] font-semibold text-body">Could not check your subscription. {message}</p>
+      <Button variant="secondary" onClick={onRetry}>Check again</Button>
+    </Panel>
+  )
 }
 
 /** CoQuest Pro and Max: what each includes and where to buy it. The plan belongs to the account. */
 export function Plans() {
   const { state } = useApp()
   const tier = activeTier(state)
-  useCheckOnce(tier)
+  const { check, run } = useAccountCheck(tier)
   return (
     <div className="space-y-5">
       <PageHeader title="Plans" subtitle="Every lesson is free. Pro and Max add rewards, perks and tools for serious learners." />
       <CheckoutReturn />
+      {!tier && check.kind === 'failed' && <CheckFailed message={check.message} onRetry={run} />}
       {tier && <CurrentPlan tier={tier} />}
       <PlanComparison current={tier} />
       <p className="text-center text-[13px] text-faint">Monthly subscriptions, cancel any time. Your plan belongs to your CoQuest account, so it works on every device you sign in on. Payments are handled by Polar, which also handles tax for your country.</p>

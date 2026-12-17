@@ -57,6 +57,18 @@ const polar = (config: ServerConfig, fetchImpl: Fetch, path: string, init: Reque
     headers: { Authorization: `Bearer ${config.polarToken}`, Accept: 'application/json', 'Content-Type': 'application/json' },
   })
 
+/** A refused or failed Polar request. 401 and 403 mean the access token lacks a permission. */
+export class PolarError extends Error {
+  readonly status: number
+  constructor(what: string, status: number, detail = '') {
+    super(`Polar ${what} returned ${status}${detail ? `: ${detail}` : ''}`)
+    this.status = status
+  }
+  get isAccess(): boolean { return this.status === 401 || this.status === 403 }
+}
+
+const detailOf = async (res: Response): Promise<string> => (await res.text().catch(() => '')).slice(0, 300)
+
 interface CustomerState { active_subscriptions?: { product_id?: unknown; status?: unknown }[] }
 
 /** The best plan among a customer's running subscriptions. */
@@ -69,15 +81,16 @@ export const tierOf = (state: CustomerState | null): Tier | null => {
 async function stateAt(config: ServerConfig, fetchImpl: Fetch, path: string): Promise<CustomerState | null> {
   const res = await polar(config, fetchImpl, path)
   if (res.status === 404) return null
-  if (!res.ok) throw new Error(`Polar ${path} returned ${res.status}`)
+  if (!res.ok) throw new PolarError('customer state', res.status, await detailOf(res))
   return (await res.json()) as CustomerState
 }
 
 async function tierByEmail(account: Account, config: ServerConfig, fetchImpl: Fetch): Promise<Tier | null> {
   if (!account.email) return null
-  const query = new URLSearchParams({ organization_id: ORGANIZATION_ID, email: account.email, limit: String(MAX_EMAIL_MATCHES) })
+  // An organization token only ever sees its own organization, so no organization_id is sent.
+  const query = new URLSearchParams({ email: account.email, limit: String(MAX_EMAIL_MATCHES) })
   const res = await polar(config, fetchImpl, `/v1/customers/?${query}`)
-  if (!res.ok) throw new Error(`Polar customer search returned ${res.status}`)
+  if (!res.ok) throw new PolarError('customer search', res.status, await detailOf(res))
   const { items = [] } = (await res.json()) as { items?: { id?: unknown; external_id?: unknown }[] }
   const mine = items.filter((c) => typeof c.id === 'string' && (!c.external_id || c.external_id === account.id))
   const tiers = await Promise.all(mine.map(async (c) => tierOf(await stateAt(config, fetchImpl, `/v1/customers/${encodeURIComponent(String(c.id))}/state`))))
@@ -111,7 +124,7 @@ export async function createCheckout(account: Account, tier: Tier, origin: strin
     success_url: successUrl(origin),
   }
   const res = await polar(config, fetchImpl, '/v1/checkouts/', { method: 'POST', body: JSON.stringify(body) })
-  if (!res.ok) throw new Error(`Polar checkout returned ${res.status}: ${await res.text()}`)
+  if (!res.ok) throw new PolarError('checkout', res.status, await detailOf(res))
   const { url } = (await res.json()) as { url?: unknown }
   if (typeof url !== 'string' || !url.startsWith('https://')) throw new Error('Polar checkout had no URL')
   return url

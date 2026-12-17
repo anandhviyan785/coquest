@@ -2,7 +2,7 @@
  * POST /api/checkout  { tier: 'pro' | 'max' }  (Authorization: Bearer <Supabase access token>)
  * Creates a Polar checkout tied to the signed-in account: { success: true, data: { url } }.
  */
-import { allowRequest, clientIp, fail, ok } from './_http.ts'
+import { allowRequest, clientIp, fail, ok, upstreamError } from './_http.ts'
 import { createCheckout, isConfigured, isTier, readServerConfig, verifyAccount } from './_plans.ts'
 
 const hits = new Map<string, number[]>()
@@ -27,6 +27,6 @@ export async function POST(request: Request): Promise<Response> {
     return ok({ url: await createCheckout(account, tier, new URL(request.url).origin, config) })
   } catch (err) {
     console.error('Checkout failed', { tier, err })
-    return fail('upstream')
+    return fail(upstreamError(err))
   }
 }

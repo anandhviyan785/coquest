@@ -38,6 +38,7 @@ await test("the server's answer becomes a plan, and odd answers are not trusted"
   assert.deepEqual(readPlanResponse(401, { success: false, error: 'unauthorized' }), { ok: false, reason: 'signed_out' })
   assert.deepEqual(readPlanResponse(503, { success: false, error: 'not_configured' }), { ok: false, reason: 'not_configured' })
   assert.deepEqual(readPlanResponse(502, null), { ok: false, reason: 'unavailable' })
+  assert.deepEqual(readPlanResponse(502, { success: false, error: 'polar_access' }), { ok: false, reason: 'polar_access' })
 })
 await test('the plan is asked for with the session token, and a network failure is reported', async () => {
   let auth = ''

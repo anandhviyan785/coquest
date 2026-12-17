@@ -5,7 +5,7 @@
  */
 import type { PlanTier } from './types.ts'
 
-export type PlanApiError = 'signed_out' | 'not_configured' | 'network' | 'unavailable'
+export type PlanApiError = 'signed_out' | 'not_configured' | 'network' | 'unavailable' | 'polar_access'
 export type PlanLookup = { ok: true; tier: PlanTier | null } | { ok: false; reason: PlanApiError }
 export type CheckoutStart = { ok: true; url: string } | { ok: false; reason: PlanApiError }
 
@@ -13,7 +13,8 @@ export const PLAN_ERROR_MESSAGE: Record<PlanApiError, string> = {
   signed_out: 'Sign in to your CoQuest account to subscribe.',
   not_configured: 'Subscriptions are not available yet. Please try again later.',
   network: 'Could not reach CoQuest. Check your connection and try again.',
-  unavailable: 'Checkout is not available right now. Please try again in a moment.',
+  unavailable: 'Subscriptions are not available right now. Please try again in a moment.',
+  polar_access: 'CoQuest cannot read subscriptions from Polar yet: its Polar access token is missing a permission (checkouts:write and customers:read are needed).',
 }
 
 interface Envelope { success?: unknown; data?: { tier?: unknown; url?: unknown } | null; error?: unknown }
@@ -21,6 +22,7 @@ interface Envelope { success?: unknown; data?: { tier?: unknown; url?: unknown }
 const failure = (status: number, body: Envelope | null): PlanApiError => {
   if (status === 401 || body?.error === 'unauthorized') return 'signed_out'
   if (body?.error === 'not_configured') return 'not_configured'
+  if (body?.error === 'polar_access') return 'polar_access'
   return 'unavailable'
 }
 

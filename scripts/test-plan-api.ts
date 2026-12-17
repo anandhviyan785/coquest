@@ -3,9 +3,9 @@
  *   node scripts/test-plan-api.ts
  */
 import assert from 'node:assert/strict'
-import { ORGANIZATION_ID, PRODUCTS, createCheckout, isConfigured, planFor, readServerConfig, successUrl, tierOf, verifyAccount } from '../api/_plans.ts'
+import { PRODUCTS, PolarError, createCheckout, isConfigured, planFor, readServerConfig, successUrl, tierOf, verifyAccount } from '../api/_plans.ts'
 import type { Account, ServerConfig } from '../api/_plans.ts'
-import { allowRequest } from '../api/_http.ts'
+import { allowRequest, upstreamError } from '../api/_http.ts'
 import { GET as planGET } from '../api/plan.ts'
 import { POST as checkoutPOST } from '../api/checkout.ts'
 
@@ -76,7 +76,7 @@ await test('a purchase made with the same confirmed email (without the account i
   assert.equal(await planFor(ACCOUNT, CONFIG, f), 'pro', 'a customer tied to another account is skipped')
   const list = new URL(calls[1].url)
   assert.equal(list.searchParams.get('email'), 'ada@example.com')
-  assert.equal(list.searchParams.get('organization_id'), ORGANIZATION_ID)
+  assert.equal(list.searchParams.has('organization_id'), false, 'an organization token is already tied to CoQuest')
 })
 await test('no customer and no confirmed email means the free plan', async () => {
   const calls: Call[] = []
@@ -86,7 +86,14 @@ await test('no customer and no confirmed email means the free plan', async () =>
 })
 await test('Polar errors are reported, never read as "no plan"', async () => {
   const f = fake({ [`https://polar.test/v1/customers/external/${USER}/state`]: { status: 500 } })
-  await assert.rejects(planFor(ACCOUNT, CONFIG, f))
+  await assert.rejects(planFor(ACCOUNT, CONFIG, f), (err: PolarError) => err.status === 500 && !err.isAccess)
+})
+await test('a token without permission is told apart from other failures', async () => {
+  const f = fake({ [`https://polar.test/v1/customers/external/${USER}/state`]: { status: 403, body: { error: 'insufficient_scope' } } })
+  await assert.rejects(planFor(ACCOUNT, CONFIG, f), (err: PolarError) => err.isAccess && /insufficient_scope/.test(err.message))
+  assert.equal(upstreamError(new PolarError('x', 401)), 'polar_access')
+  assert.equal(upstreamError(new PolarError('x', 500)), 'upstream')
+  assert.equal(upstreamError(new Error('offline')), 'upstream')
 })
 
 // ── Checkout ────────────────────────────────────────────────────────────

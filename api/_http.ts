@@ -1,8 +1,9 @@
 /** Small helpers shared by the API functions. The leading underscore keeps Vercel from serving this file. */
 
-export type ApiError = 'unauthorized' | 'invalid' | 'not_configured' | 'upstream' | 'rate_limited'
+/** polar_access: Polar refused CoQuest's access token (a missing permission), so it must be replaced. */
+export type ApiError = 'unauthorized' | 'invalid' | 'not_configured' | 'upstream' | 'rate_limited' | 'polar_access'
 
-export const STATUS: Record<ApiError, number> = { unauthorized: 401, invalid: 400, not_configured: 503, upstream: 502, rate_limited: 429 }
+export const STATUS: Record<ApiError, number> = { unauthorized: 401, invalid: 400, not_configured: 503, upstream: 502, rate_limited: 429, polar_access: 502 }
 
 export const json = (status: number, body: unknown): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
@@ -23,3 +24,7 @@ export const allowRequest = (hits: Map<string, number[]>, ip: string, now: numbe
 
 export const clientIp = (request: Request): string =>
   request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+
+/** The error to report for a failure while talking to Polar or Supabase. Details go to the server log only. */
+export const upstreamError = (err: unknown): ApiError =>
+  err && typeof err === 'object' && (err as { isAccess?: unknown }).isAccess === true ? 'polar_access' : 'upstream'
