@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import { COURSES, courseSteps } from '../src/content/index.ts'
 import { certificateUrl, earnedCertificates, linkedInUrl, readCertificate } from '../src/lib/certificates.ts'
 import { focusUnits, unitStats } from '../src/lib/detailedStats.ts'
+import { returnPathOf } from '../src/lib/embedCheckout.ts'
 import { newUserState } from '../src/lib/gamification.ts'
 import { fetchAccountPlan, readPlanResponse, requestCheckout } from '../src/lib/planApi.ts'
 import { GRACE_MS, activatePlan, activeTier, applyWeeklyPerks, bossRetriesLeft, applyAccountPlan, endPlan, needsRecheck, readPlan, spendBossRetry } from '../src/lib/plans.ts'
@@ -173,6 +174,13 @@ await test('unit stats cover started units, and weak ones are suggested first', 
   assert.equal(stats[0].accuracy, 60)
   assert.equal(stats[0].done, 2)
   assert.equal(focusUnits(stats)[0].unit, unit.title)
+})
+
+await test('the pop-up checkout returns to CoQuest only for its own success URL', () => {
+  const origin = 'https://www.coquest.website'
+  assert.equal(returnPathOf(`${origin}/plans?checkout_id=abc`, origin), '/plans?checkout_id=abc')
+  assert.equal(returnPathOf('https://evil.example/plans?checkout_id=abc', origin), null)
+  assert.equal(returnPathOf('not a url', origin), null)
 })
 
 console.log(`plans: ${passed} tests passed`)

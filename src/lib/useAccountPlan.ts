@@ -6,6 +6,7 @@ import { PERKS, applyAccountPlan } from './plans'
 import { PLAN_ERROR_MESSAGE, fetchAccountPlan, requestCheckout } from './planApi'
 import type { PlanIdentity, PlanLookup } from './planApi'
 import { emailOf } from './localAuth'
+import { openEmbeddedCheckout } from './embedCheckout'
 import { supabase } from './supabase'
 import type { PlanTier } from './types'
 
@@ -48,27 +49,41 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 /** Time for a last save (see `beforeLeave`) to reach browser storage before the page is left for Polar. */
 const SAVE_BEFORE_LEAVING_MS = 300
 
+/** Leaves CoQuest for Polar's own checkout page, after a last save (`beforeLeave`) has reached storage. */
+const leaveForPolar = async (url: string, beforeLeave?: () => void) => {
+  if (beforeLeave) {
+    beforeLeave()
+    await wait(SAVE_BEFORE_LEAVING_MS)
+  }
+  window.location.assign(url)
+}
+
 /**
- * Opens Polar checkout for this account. `busy` is the plan being opened, if any. `beforeLeave` runs just
- * before the page is left, so a flow in progress (the welcome flow) can be saved and not repeated on return.
+ * Opens Polar checkout for this account as a pop-up over CoQuest; if the pop-up cannot load, opens Polar's
+ * page instead. `busy` is the plan being bought, if any. `beforeLeave` runs once the buyer has paid (or just
+ * before the page is left), so a flow in progress (the welcome flow) is saved and not repeated.
+ * After paying, the buyer lands on /plans?checkout_id=…, where useCheckoutReturn switches the plan on.
  */
 export function useStartCheckout(): { start: (tier: PlanTier, beforeLeave?: () => void) => Promise<void>; busy: PlanTier | null } {
   const { userId, notify } = useApp()
+  const navigate = useNavigate()
   const [busy, setBusy] = useState<PlanTier | null>(null)
   const start = useCallback(async (tier: PlanTier, beforeLeave?: () => void) => {
     setBusy(tier)
     const result = await requestCheckout(tier, await identityOf(userId))
-    if (result.ok) {
-      if (beforeLeave) {
-        beforeLeave()
-        await wait(SAVE_BEFORE_LEAVING_MS)
-      }
-      window.location.assign(result.url)
+    if (!result.ok) {
+      setBusy(null)
+      notify({ kind: 'error', title: 'Could not open checkout', body: PLAN_ERROR_MESSAGE[result.reason] })
       return
     }
+    const outcome = await openEmbeddedCheckout(result.url)
+    if (outcome.kind === 'unavailable') return leaveForPolar(result.url, beforeLeave)
     setBusy(null)
-    notify({ kind: 'error', title: 'Could not open checkout', body: PLAN_ERROR_MESSAGE[result.reason] })
-  }, [userId, notify])
+    if (outcome.kind === 'paid') {
+      beforeLeave?.()
+      navigate(outcome.returnPath)
+    }
+  }, [userId, notify, navigate])
   return { start, busy }
 }
 
