@@ -159,6 +159,9 @@ export const verifyLogin = async (login: string, password: string): Promise<stri
 /** The stored username for an account id, if it exists. */
 export const usernameOf = (id: string): string | undefined => accounts().find((a) => a.id === id)?.username
 
+/** The email a local account signed up with (or its Google email); undefined on old accounts made without one. */
+export const emailOf = (id: string): string | undefined => accounts().find((a) => a.id === id)?.email
+
 export const renameAccount = (id: string, username: string): void => {
   const list = accounts()
   const current = list.find((a) => a.id === id)

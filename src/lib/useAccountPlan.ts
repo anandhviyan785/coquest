@@ -4,26 +4,31 @@ import { useApp } from '../state/AppContext'
 import { dayKey } from './dates'
 import { PERKS, applyAccountPlan } from './plans'
 import { PLAN_ERROR_MESSAGE, fetchAccountPlan, requestCheckout } from './planApi'
-import type { PlanLookup } from './planApi'
+import type { PlanIdentity, PlanLookup } from './planApi'
+import { emailOf } from './localAuth'
 import { supabase } from './supabase'
 import type { PlanTier } from './types'
 
-/** The signed-in account's session token, sent so the server knows whose plan to look up. */
-const sessionToken = async (): Promise<string | null> => {
-  if (!supabase) return null
+/**
+ * Who is asking, so the server knows whose plan to look up: the local account's id and email, or the
+ * Supabase session (verified by the server) when accounts live on a server.
+ */
+const identityOf = async (userId: string | null): Promise<PlanIdentity> => {
+  if (!supabase) return { accountId: userId, email: userId ? emailOf(userId) ?? null : null, token: null }
   const { data, error } = await supabase.auth.getSession()
   if (error) console.warn('Could not read the CoQuest session', error)
-  return data.session?.access_token ?? null
+  const session = data.session
+  return { accountId: session?.user.id ?? null, email: session?.user.email ?? null, token: session?.access_token ?? null }
 }
 
 /** Asks the server which plan this account pays for and applies it, with a message when it changes. */
 export function useRefreshPlan(): () => Promise<PlanLookup> {
-  const { state, update, notify } = useApp()
+  const { state, userId, update, notify } = useApp()
   const latest = useRef(state)
   useEffect(() => { latest.current = state }, [state])
 
   return useCallback(async () => {
-    const result = await fetchAccountPlan(await sessionToken())
+    const result = await fetchAccountPlan(await identityOf(userId))
     if (!result.ok) return result
     const before = latest.current.plan?.tier ?? null
     const firstGems = result.tier !== null && !latest.current.planGems.includes(result.tier)
@@ -35,23 +40,23 @@ export function useRefreshPlan(): () => Promise<PlanLookup> {
       notify({ kind: 'info', title: 'Your CoQuest plan has ended', body: 'Subscribe again any time from the Plans page.' })
     }
     return result
-  }, [update, notify])
+  }, [userId, update, notify])
 }
 
 /** Opens Polar checkout for this account. `busy` is the plan being opened, if any. */
 export function useStartCheckout(): { start: (tier: PlanTier) => Promise<void>; busy: PlanTier | null } {
-  const { notify } = useApp()
+  const { userId, notify } = useApp()
   const [busy, setBusy] = useState<PlanTier | null>(null)
   const start = useCallback(async (tier: PlanTier) => {
     setBusy(tier)
-    const result = await requestCheckout(tier, await sessionToken())
+    const result = await requestCheckout(tier, await identityOf(userId))
     if (result.ok) {
       window.location.assign(result.url)
       return
     }
     setBusy(null)
     notify({ kind: 'error', title: 'Could not open checkout', body: PLAN_ERROR_MESSAGE[result.reason] })
-  }, [notify])
+  }, [userId, notify])
   return { start, busy }
 }
 

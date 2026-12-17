@@ -40,27 +40,33 @@ await test("the server's answer becomes a plan, and odd answers are not trusted"
   assert.deepEqual(readPlanResponse(502, null), { ok: false, reason: 'unavailable' })
   assert.deepEqual(readPlanResponse(502, { success: false, error: 'polar_access' }), { ok: false, reason: 'polar_access' })
 })
-await test('the plan is asked for with the session token, and a network failure is reported', async () => {
-  let auth = ''
-  const fake = (async (_url: string, init: RequestInit) => {
-    auth = (init.headers as Record<string, string>).Authorization
+const LOCAL_WHO = { accountId: 'acc-12345678', email: 'ada@example.com', token: null }
+await test('the plan is asked for by account (in the body, never the URL), and a network failure is reported', async () => {
+  let seen: { url: string; init: RequestInit } | null = null
+  const fake = (async (url: string, init: RequestInit) => {
+    seen = { url, init }
     return new Response(JSON.stringify({ success: true, data: { tier: 'pro' } }), { status: 200 })
   }) as typeof fetch
-  assert.deepEqual(await fetchAccountPlan('tok', fake), { ok: true, tier: 'pro' })
-  assert.equal(auth, 'Bearer tok')
-  assert.deepEqual(await fetchAccountPlan(null, fake), { ok: false, reason: 'signed_out' })
+  assert.deepEqual(await fetchAccountPlan(LOCAL_WHO, fake), { ok: true, tier: 'pro' })
+  assert.equal(seen!.url, '/api/plan')
+  assert.equal(seen!.init.method, 'POST')
+  assert.deepEqual(JSON.parse(String(seen!.init.body)), { accountId: 'acc-12345678', email: 'ada@example.com' })
+  assert.equal((seen!.init.headers as Record<string, string>).Authorization, undefined)
+  await fetchAccountPlan({ ...LOCAL_WHO, token: 'tok' }, fake)
+  assert.equal((seen!.init.headers as Record<string, string>).Authorization, 'Bearer tok')
+  assert.deepEqual(await fetchAccountPlan({ accountId: null, email: null, token: null }, fake), { ok: false, reason: 'signed_out' })
   const broken = (async () => { throw new Error('offline') }) as typeof fetch
-  assert.deepEqual(await fetchAccountPlan('tok', broken), { ok: false, reason: 'network' })
+  assert.deepEqual(await fetchAccountPlan(LOCAL_WHO, broken), { ok: false, reason: 'network' })
 })
-await test('checkout sends only the plan and opens only a Polar page', async () => {
+await test('checkout sends the plan and account and opens only a Polar page', async () => {
   let sent: unknown = null
   const fake = (url: string) => (async (_u: string, init: RequestInit) => {
     sent = JSON.parse(String(init.body))
     return new Response(JSON.stringify({ success: true, data: { url } }), { status: 200 })
   }) as typeof fetch
-  assert.deepEqual(await requestCheckout('max', 'tok', fake('https://polar.sh/checkout/polar_c_1')), { ok: true, url: 'https://polar.sh/checkout/polar_c_1' })
-  assert.deepEqual(sent, { tier: 'max' })
-  assert.deepEqual(await requestCheckout('max', 'tok', fake('https://evil.example/pay')), { ok: false, reason: 'unavailable' })
+  assert.deepEqual(await requestCheckout('max', LOCAL_WHO, fake('https://polar.sh/checkout/polar_c_1')), { ok: true, url: 'https://polar.sh/checkout/polar_c_1' })
+  assert.deepEqual(sent, { tier: 'max', accountId: 'acc-12345678', email: 'ada@example.com' })
+  assert.deepEqual(await requestCheckout('max', LOCAL_WHO, fake('https://evil.example/pay')), { ok: false, reason: 'unavailable' })
 })
 await test("the account's plan switches perks on, and no plan ends them", () => {
   const on = applyAccountPlan(fresh(), 'pro', MON, NOW)

@@ -38,7 +38,7 @@ type Check = { kind: 'idle' | 'checking' } | { kind: 'failed'; message: string }
 
 /** On the free plan, asks the server whether this account already subscribes, and says why if it cannot tell. */
 function useAccountCheck(tier: PlanTier | null): { check: Check; run: () => void } {
-  const { cloud, userId } = useApp()
+  const { userId } = useApp()
   const refresh = useRefreshPlan()
   const [check, setCheck] = useState<Check>({ kind: 'idle' })
   const run = useCallback(() => {
@@ -50,10 +50,10 @@ function useAccountCheck(tier: PlanTier | null): { check: Check; run: () => void
   }, [refresh])
   const asked = useRef(false)
   useEffect(() => {
-    if (asked.current || tier || !cloud || !userId) return
+    if (asked.current || tier || !userId) return
     asked.current = true
     run()
-  }, [tier, cloud, userId, run])
+  }, [tier, userId, run])
   return { check, run }
 }
 

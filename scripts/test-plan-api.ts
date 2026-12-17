@@ -3,10 +3,10 @@
  *   node scripts/test-plan-api.ts
  */
 import assert from 'node:assert/strict'
-import { PRODUCTS, PolarError, createCheckout, isConfigured, planFor, readServerConfig, successUrl, tierOf, verifyAccount } from '../api/_plans.ts'
+import { PRODUCTS, PolarError, createCheckout, isConfigured, planFor, readLocalAccount, readServerConfig, resolveAccount, successUrl, tierOf, verifyAccount } from '../api/_plans.ts'
 import type { Account, ServerConfig } from '../api/_plans.ts'
 import { allowRequest, upstreamError } from '../api/_http.ts'
-import { GET as planGET } from '../api/plan.ts'
+import { POST as planPOST } from '../api/plan.ts'
 import { POST as checkoutPOST } from '../api/checkout.ts'
 
 const CONFIG: ServerConfig = { polarToken: 'polar-token', supabaseUrl: 'https://sb.test', supabaseKey: 'anon-key', polarApi: 'https://polar.test' }
@@ -121,19 +121,36 @@ await test('buyers only ever return to CoQuest', () => {
   assert.equal(successUrl('https://evil.example'), 'https://www.coquest.website/plans?checkout_id={CHECKOUT_ID}')
 })
 
-await test('only the Polar token has to be set on the server; Supabase falls back to the public project', () => {
-  const config = readServerConfig({})
-  assert.match(config.supabaseUrl, /^https:\/\/[a-z0-9]+\.supabase\.co$/)
-  assert.match(config.supabaseKey, /^sb_publishable_/)
-  assert.equal(isConfigured(config), false)
+await test('only the Polar token has to be set on the server', () => {
+  assert.equal(isConfigured(readServerConfig({})), false)
   assert.equal(isConfigured(readServerConfig({ POLAR_ACCESS_TOKEN: 'x' })), true)
+})
+
+// ── Local accounts (no account server) ──────────────────────────────────
+const LOCAL = { polarToken: 'polar-token', supabaseUrl: '', supabaseKey: '', polarApi: 'https://polar.test' }
+await test('a local account is identified by its id and email, cleaned up', () => {
+  assert.deepEqual(readLocalAccount({ accountId: USER, email: ' Ada@Example.com ' }), ACCOUNT)
+  assert.deepEqual(readLocalAccount({ accountId: USER }), { id: USER, email: null })
+  assert.deepEqual(readLocalAccount({ accountId: USER, email: 'not-an-email' }), { id: USER, email: null })
+})
+await test('malformed account ids are refused', () => {
+  assert.equal(readLocalAccount({ accountId: '<script>' }), null)
+  assert.equal(readLocalAccount({ accountId: 'x'.repeat(65) }), null)
+  assert.equal(readLocalAccount(null), null)
+})
+await test('without an account server the local account is used; with one, only a verified session counts', async () => {
+  const calls: Call[] = []
+  const f = fake({ 'https://sb.test/auth/v1/user': { status: 401 } }, calls)
+  assert.deepEqual(await resolveAccount(null, { accountId: USER, email: 'ada@example.com' }, LOCAL, f), ACCOUNT)
+  assert.equal(calls.length, 0)
+  assert.equal(await resolveAccount(`Bearer ${JWT}`, { accountId: USER, email: 'ada@example.com' }, CONFIG, f), null, 'a body cannot stand in for a rejected session')
 })
 
 // ── HTTP handlers ───────────────────────────────────────────────────────
 await test('without a Polar token the endpoints say so instead of failing', async () => {
   const saved = process.env.POLAR_ACCESS_TOKEN
   delete process.env.POLAR_ACCESS_TOKEN
-  const res = await planGET(new Request('https://www.coquest.website/api/plan', { headers: { Authorization: `Bearer ${JWT}`, 'x-forwarded-for': '10.0.0.1' } }))
+  const res = await planPOST(new Request('https://www.coquest.website/api/plan', { method: 'POST', body: JSON.stringify({ accountId: USER }), headers: { 'x-forwarded-for': '10.0.0.1' } }))
   assert.equal(res.status, 503)
   assert.deepEqual(await res.json(), { success: false, data: null, error: 'not_configured' })
   if (saved !== undefined) process.env.POLAR_ACCESS_TOKEN = saved

@@ -11,7 +11,7 @@ import { useRefreshPlan } from './useAccountPlan'
  * plan; when the check cannot be made the perks carry on for up to a week (see GRACE_MS).
  */
 export function usePlanSync(): void {
-  const { status, cloud, userId, state, update } = useApp()
+  const { status, userId, state, update } = useApp()
   const refresh = useRefreshPlan()
   const tier = state.plan?.tier ?? null
   const today = dayKey()
@@ -24,10 +24,10 @@ export function usePlanSync(): void {
   const checkedFor = useRef<string | null>(null)
   const stale = tier !== null && needsRecheck(state)
   useEffect(() => {
-    if (status !== 'ready' || !cloud || !userId) return
+    if (status !== 'ready' || !userId) return
     const firstForAccount = tier === null && checkedFor.current !== userId
     if (!firstForAccount && !stale) return
     checkedFor.current = userId
     void refresh()
-  }, [status, cloud, userId, tier, stale, refresh])
+  }, [status, userId, tier, stale, refresh])
 }

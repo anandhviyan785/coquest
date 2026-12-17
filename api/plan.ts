@@ -1,18 +1,19 @@
 /**
- * GET /api/plan  (Authorization: Bearer <Supabase access token>)
- * Which paid plan the signed-in account has: { success: true, data: { tier: 'pro' | 'max' | null } }.
+ * POST /api/plan  { accountId, email }  (plus Authorization: Bearer <Supabase token> when accounts are on a server)
+ * Which paid plan the account has: { success: true, data: { tier: 'pro' | 'max' | null } }.
+ * A POST so the email never appears in a URL or a log of URLs.
  */
-import { allowRequest, clientIp, fail, ok, upstreamError } from './_http.ts'
-import { isConfigured, planFor, readServerConfig, verifyAccount } from './_plans.ts'
+import { allowRequest, clientIp, fail, ok, readJson, upstreamError } from './_http.ts'
+import { isConfigured, planFor, readServerConfig, resolveAccount } from './_plans.ts'
 
 const hits = new Map<string, number[]>()
 
-export async function GET(request: Request): Promise<Response> {
+export async function POST(request: Request): Promise<Response> {
   if (!allowRequest(hits, clientIp(request), Date.now())) return fail('rate_limited')
   const config = readServerConfig()
   if (!isConfigured(config)) return fail('not_configured')
   try {
-    const account = await verifyAccount(request.headers.get('authorization'), config)
+    const account = await resolveAccount(request.headers.get('authorization'), await readJson(request), config)
     if (!account) return fail('unauthorized')
     return ok({ tier: await planFor(account, config) })
   } catch (err) {

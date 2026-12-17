@@ -28,3 +28,15 @@ export const clientIp = (request: Request): string =>
 /** The error to report for a failure while talking to Polar or Supabase. Details go to the server log only. */
 export const upstreamError = (err: unknown): ApiError =>
   err && typeof err === 'object' && (err as { isAccess?: unknown }).isAccess === true ? 'polar_access' : 'upstream'
+
+const MAX_BODY_CHARS = 2_000
+
+/** The request's JSON body, or null when it is missing, too large or not JSON. */
+export const readJson = async (request: Request): Promise<unknown> => {
+  try {
+    const text = await request.text()
+    return text.length > MAX_BODY_CHARS ? null : JSON.parse(text)
+  } catch {
+    return null
+  }
+}

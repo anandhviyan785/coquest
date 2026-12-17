@@ -1,12 +1,15 @@
 /**
  * Talks to CoQuest's own plan API (api/plan.ts and api/checkout.ts). The plan belongs to the signed-in
- * account, so every call carries the Supabase session token; the server checks it and asks Polar.
+ * account, so every call says which account (its id and email, plus the session token when accounts live
+ * on a server); the server asks Polar.
  * Pure apart from fetch, so scripts/test-plans.ts can run it in Node.
  */
 import type { PlanTier } from './types.ts'
 
 export type PlanApiError = 'signed_out' | 'not_configured' | 'network' | 'unavailable' | 'polar_access'
 export type PlanLookup = { ok: true; tier: PlanTier | null } | { ok: false; reason: PlanApiError }
+/** Who is asking. `token` is only set when accounts live on a server (Supabase). */
+export interface PlanIdentity { accountId: string | null; email: string | null; token: string | null }
 export type CheckoutStart = { ok: true; url: string } | { ok: false; reason: PlanApiError }
 
 export const PLAN_ERROR_MESSAGE: Record<PlanApiError, string> = {
@@ -35,17 +38,21 @@ export const readPlanResponse = (status: number, body: unknown): PlanLookup => {
   return { ok: false, reason: 'unavailable' }
 }
 
-const call = async (fetchImpl: typeof fetch, path: string, token: string, init: RequestInit = {}) => {
-  const res = await fetchImpl(path, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } })
+const signedIn = (who: PlanIdentity): boolean => Boolean(who.accountId || who.token)
+
+const call = async (fetchImpl: typeof fetch, path: string, who: PlanIdentity, extra: Record<string, unknown> = {}) => {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(who.token ? { Authorization: `Bearer ${who.token}` } : {}) }
+  const payload = JSON.stringify({ ...extra, accountId: who.accountId, email: who.email })
+  const res = await fetchImpl(path, { method: 'POST', headers, body: payload })
   const body = await res.json().catch(() => null)
   return { status: res.status, body }
 }
 
 /** Asks which plan the signed-in account pays for. */
-export async function fetchAccountPlan(token: string | null, fetchImpl: typeof fetch = fetch): Promise<PlanLookup> {
-  if (!token) return { ok: false, reason: 'signed_out' }
+export async function fetchAccountPlan(who: PlanIdentity, fetchImpl: typeof fetch = fetch): Promise<PlanLookup> {
+  if (!signedIn(who)) return { ok: false, reason: 'signed_out' }
   try {
-    const { status, body } = await call(fetchImpl, '/api/plan', token)
+    const { status, body } = await call(fetchImpl, '/api/plan', who)
     return readPlanResponse(status, body)
   } catch (err) {
     console.warn('Could not check the CoQuest plan', err)
@@ -56,10 +63,10 @@ export async function fetchAccountPlan(token: string | null, fetchImpl: typeof f
 const POLAR_PAGE = /^https:\/\/([a-z0-9-]+\.)*polar\.sh\//
 
 /** Creates a Polar checkout for this account. Only a polar.sh page is ever returned. */
-export async function requestCheckout(tier: PlanTier, token: string | null, fetchImpl: typeof fetch = fetch): Promise<CheckoutStart> {
-  if (!token) return { ok: false, reason: 'signed_out' }
+export async function requestCheckout(tier: PlanTier, who: PlanIdentity, fetchImpl: typeof fetch = fetch): Promise<CheckoutStart> {
+  if (!signedIn(who)) return { ok: false, reason: 'signed_out' }
   try {
-    const { status, body } = await call(fetchImpl, '/api/checkout', token, { method: 'POST', body: JSON.stringify({ tier }) })
+    const { status, body } = await call(fetchImpl, '/api/checkout', who, { tier })
     const env = (body && typeof body === 'object' ? body : null) as Envelope | null
     const url = env?.data?.url
     if (status === 200 && env?.success === true && typeof url === 'string' && POLAR_PAGE.test(url)) return { ok: true, url }

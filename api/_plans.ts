@@ -1,8 +1,9 @@
 /**
  * CoQuest Pro and Max belong to the learner's account, not to a licence key.
- * Checkout is created here with the Supabase user id as Polar's external customer id, and the plan is
- * read back from Polar's customer state. A purchase made with the same confirmed email (for example
- * through an old checkout link) is found too. The leading underscore keeps Vercel from serving this file.
+ * Checkout is created here with the CoQuest account id as Polar's external customer id, and the plan is
+ * read back from Polar's customer state. A purchase made with the account's email (for example through
+ * an old checkout link) is found too. Accounts are local to the browser unless a Supabase project for
+ * accounts is configured (SUPABASE_URL / SUPABASE_ANON_KEY), in which case the session token is verified. The leading underscore keeps Vercel from serving this file.
  */
 
 export type Tier = 'pro' | 'max'
@@ -17,9 +18,6 @@ export const PRODUCTS: Readonly<Record<Tier, string>> = {
   pro: 'd0bd0e70-b928-4a47-9dae-f1268969d0ec',
   max: '8edbed96-50e1-4e9e-8218-8ac1e3856870',
 }
-/** CoQuest's Supabase project. Public values: the same ones ship in the site's JavaScript. */
-const PUBLIC_SUPABASE_URL = 'https://jtfvatjujfsjnsoozvug.supabase.co'
-const PUBLIC_SUPABASE_KEY = 'sb_publishable_idGoOKBYZfmLiI8Bxn9EaQ_7TiuXNDY'
 const POLAR_API = 'https://api.polar.sh'
 const SITE = 'https://www.coquest.website'
 const RETURN_HOSTS = /^(www\.)?coquest\.website$|\.vercel\.app$|^localhost$|^127\.0\.0\.1$/
@@ -32,11 +30,30 @@ export const isTier = (value: unknown): value is Tier => value === 'pro' || valu
 
 export const readServerConfig = (env: Record<string, string | undefined> = process.env): ServerConfig => ({
   polarToken: env.POLAR_ACCESS_TOKEN ?? '',
-  supabaseUrl: (env.SUPABASE_URL || env.VITE_SUPABASE_URL || PUBLIC_SUPABASE_URL).replace(/\/+$/, ''),
-  supabaseKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || PUBLIC_SUPABASE_KEY,
+  supabaseUrl: (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, ''),
+  supabaseKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '',
 })
 
-export const isConfigured = (config: ServerConfig): boolean => Boolean(config.polarToken && config.supabaseUrl && config.supabaseKey)
+export const isConfigured = (config: ServerConfig): boolean => Boolean(config.polarToken)
+
+const hasAccountServer = (config: ServerConfig): boolean => Boolean(config.supabaseUrl && config.supabaseKey)
+
+const ACCOUNT_ID = /^[A-Za-z0-9_-]{8,64}$/
+const EMAIL = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[^\s@<>]{2,}$/
+
+/** A browser-local CoQuest account, as the app sends it: { accountId, email }. Null when malformed. */
+export const readLocalAccount = (raw: unknown): Account | null => {
+  const body = (raw && typeof raw === 'object' ? raw : {}) as { accountId?: unknown; email?: unknown }
+  if (typeof body.accountId !== 'string' || !ACCOUNT_ID.test(body.accountId)) return null
+  const email = typeof body.email === 'string' && EMAIL.test(body.email.trim()) ? body.email.trim().toLowerCase() : null
+  return { id: body.accountId, email }
+}
+
+/** Who is asking: a verified Supabase account when accounts live on a server, otherwise the local account sent. */
+export async function resolveAccount(authorization: string | null, body: unknown, config: ServerConfig, fetchImpl: Fetch = fetch): Promise<Account | null> {
+  if (hasAccountServer(config)) return verifyAccount(authorization, config, fetchImpl)
+  return readLocalAccount(body)
+}
 
 /** Asks Supabase who owns this session token. Null when the token is missing or not accepted. */
 export async function verifyAccount(authorization: string | null, config: ServerConfig, fetchImpl: Fetch = fetch): Promise<Account | null> {

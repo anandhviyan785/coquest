@@ -2,7 +2,6 @@ import { BadgeCheck, Check, Clock, Heart, Minus, Rocket } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { PERKS, POLAR } from '../lib/plans'
 import { useStartCheckout } from '../lib/useAccountPlan'
-import { useApp } from '../state/AppContext'
 import type { PlanTier } from '../lib/types'
 import { cx } from './ui'
 
@@ -49,11 +48,10 @@ function Head({ title, icon, price, note, accent }: { title: string; icon?: Reac
 /** Every button in the last row has the same size, so Free, Pro and Max line up. */
 const CELL = 'flex min-h-[48px] w-full items-center justify-center rounded-xl border-2 px-1 text-center text-[12px] font-bold leading-tight sm:text-[14px]'
 
-/** Checkout is created for the signed-in account, so it needs online accounts (cloud mode). */
+/** Checkout is created for the signed-in account, so the plan registers on it by itself. */
 function Buy({ tier, current, checkout }: { tier: PlanTier; current: PlanTier | null; checkout: ReturnType<typeof useStartCheckout> }) {
-  const { cloud } = useApp()
   if (current === tier) return <p className={cx(CELL, 'border-transparent bg-ok/10 text-ok')}>Your plan</p>
-  if (!POLAR.live || !cloud) return <p className={cx(CELL, 'border-line text-faint')}>Coming soon</p>
+  if (!POLAR.live) return <p className={cx(CELL, 'border-line text-faint')}>Coming soon</p>
   const opening = checkout.busy === tier
   return (
     <button type="button" onClick={() => void checkout.start(tier)} disabled={checkout.busy !== null}
