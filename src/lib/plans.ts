@@ -1,7 +1,8 @@
 /**
  * CoQuest's paid plans, Pro and Max, sold as monthly subscriptions on Polar (polar.sh).
- * A purchase comes with a licence key; the learner pastes it into the Plans page, the app checks it
- * with Polar (src/lib/polar.ts) and the perks below switch on. Lessons stay free on every plan.
+ * A subscription belongs to the learner's CoQuest account: checkout is created for that account and
+ * the server reads the plan back from Polar (api/plan.ts, src/lib/planApi.ts), so no licence key is
+ * ever needed. The perks below then switch on. Lessons stay free on every plan.
  * Pure functions only, so scripts/test-plans.ts can run them in Node.
  */
 import { weekStartOf } from './dates.ts'
@@ -46,27 +47,16 @@ export const PLAN_FEATURES: Readonly<Record<PlanTier, readonly { text: string; s
   ],
 }
 
-/**
- * Polar settings. All public: they appear on Polar's own checkout pages. Empty values keep the
- * matching button in a "coming soon" state, so nothing breaks before the products exist.
- *   organizationId: Polar → Settings → Organization ID
- *   benefits: the ID of each product's licence-key benefit (Polar → Benefits)
- *   checkout: each product's checkout link (Polar → Products → Share)
- */
+/** Polar settings. Product IDs live on the server (api/_plans.ts). */
 export const POLAR = {
-  /** Turn on once Polar approves the organization; until then checkout shows "Coming soon". */
+  /** Turn off to show "Coming soon" instead of the checkout buttons. */
   live: true,
-  organizationId: '85c899b2-29c8-4bb8-873b-0dcd65a3afc2',
-  benefits: { pro: '030ad7d6-7901-47ee-9278-2364d9273d9d', max: '07b69cbc-4e25-41ae-b769-6c7129835932' } as Record<PlanTier, string>,
-  checkout: {
-    pro: 'https://buy.polar.sh/polar_cl_TfJKslyWVWGIQdhecw9CDav0y9VkrK3QNL7Po2Zk9KX',
-    max: 'https://buy.polar.sh/polar_cl_5ZVcv7GSgCZOlBTt0U1YvTCUyBfMSpD1I2oEy4BG1Ir',
-  } as Record<PlanTier, string>,
+  /** Polar's customer portal, where subscribers manage or cancel. */
   portal: 'https://polar.sh/coquest/portal',
 }
 
 const HOUR_MS = 60 * 60 * 1000
-/** Ask Polar again at most once a day. */
+/** Check the account's plan again at most once a day. */
 export const RECHECK_MS = 24 * HOUR_MS
 /** Keep perks for a week without a successful check (offline, or Polar unreachable). */
 export const GRACE_MS = 7 * 24 * HOUR_MS
@@ -98,14 +88,12 @@ export const applyWeeklyPerks = (s: UserState, today: string, now: Date = new Da
   return { ...s, freezes, plan: { ...s.plan, perksWeek: week, retriesUsed: 0 } }
 }
 
-/** Switches a plan on after Polar confirmed the key. Welcome gems come once per plan per account. */
-export const activatePlan = (s: UserState, tier: PlanTier, key: string, today: string, now: Date = new Date()): UserState => {
+/** Switches a plan on (or confirms it). Welcome gems come once per plan per account. */
+export const activatePlan = (s: UserState, tier: PlanTier, today: string, now: Date = new Date()): UserState => {
   const at = now.toISOString()
-  const sameKey = s.plan?.key === key
   const plan: PlanState = {
     tier,
-    key,
-    activatedAt: sameKey && s.plan ? s.plan.activatedAt : at,
+    activatedAt: s.plan?.activatedAt ?? at,
     checkedAt: at,
     perksWeek: s.plan?.tier === tier ? s.plan.perksWeek : '',
     retriesUsed: s.plan?.tier === tier ? s.plan.retriesUsed : 0,
@@ -115,11 +103,11 @@ export const activatePlan = (s: UserState, tier: PlanTier, key: string, today: s
   return applyWeeklyPerks({ ...withGems, plan, planGems: firstTime ? [...s.planGems, tier] : s.planGems }, today, now)
 }
 
-/** Records a successful re-check with Polar (the tier can change after an upgrade or downgrade). */
-export const confirmPlan = (s: UserState, tier: PlanTier, today: string, now: Date = new Date()): UserState =>
-  s.plan ? activatePlan(s, tier, s.plan.key, today, now) : s
+/** Applies what the server says the account pays for: a plan switches perks on, null ends them. */
+export const applyAccountPlan = (s: UserState, tier: PlanTier | null, today: string, now: Date = new Date()): UserState =>
+  tier ? activatePlan(s, tier, today, now) : s.plan ? endPlan(s) : s
 
-/** Ends the plan (cancelled, refunded or removed by the learner). Gems already given stay. */
+/** Ends the plan (cancelled or refunded). Gems already given stay. */
 export const endPlan = (s: UserState): UserState => ({ ...s, plan: null })
 
 export const bossRetriesLeft = (s: UserState, today: string, now: Date = new Date()): number => {
@@ -143,10 +131,9 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 export const readPlan = (raw: unknown): PlanState | null => {
   if (!raw || typeof raw !== 'object') return null
   const p = raw as Partial<PlanState>
-  if (!isTier(p.tier) || !text(p.key) || Number.isNaN(Date.parse(text(p.checkedAt)))) return null
+  if (!isTier(p.tier) || Number.isNaN(Date.parse(text(p.checkedAt)))) return null
   return {
     tier: p.tier,
-    key: text(p.key),
     activatedAt: text(p.activatedAt) || text(p.checkedAt),
     checkedAt: text(p.checkedAt),
     perksWeek: text(p.perksWeek),

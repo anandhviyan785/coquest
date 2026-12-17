@@ -1,6 +1,8 @@
 import { BadgeCheck, Check, Clock, Heart, Minus, Rocket } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { PERKS, POLAR } from '../lib/plans'
+import { useStartCheckout } from '../lib/useAccountPlan'
+import { useApp } from '../state/AppContext'
 import type { PlanTier } from '../lib/types'
 import { cx } from './ui'
 
@@ -47,13 +49,16 @@ function Head({ title, icon, price, note, accent }: { title: string; icon?: Reac
 /** Every button in the last row has the same size, so Free, Pro and Max line up. */
 const CELL = 'flex min-h-[48px] w-full items-center justify-center rounded-xl border-2 px-1 text-center text-[12px] font-bold leading-tight sm:text-[14px]'
 
-function Buy({ tier, current }: { tier: PlanTier; current: PlanTier | null }) {
+/** Checkout is created for the signed-in account, so it needs online accounts (cloud mode). */
+function Buy({ tier, current, checkout }: { tier: PlanTier; current: PlanTier | null; checkout: ReturnType<typeof useStartCheckout> }) {
+  const { cloud } = useApp()
   if (current === tier) return <p className={cx(CELL, 'border-transparent bg-ok/10 text-ok')}>Your plan</p>
-  if (!POLAR.live || !POLAR.checkout[tier]) return <p className={cx(CELL, 'border-line text-faint')}>Coming soon</p>
+  if (!POLAR.live || !cloud) return <p className={cx(CELL, 'border-line text-faint')}>Coming soon</p>
+  const opening = checkout.busy === tier
   return (
-    <a href={POLAR.checkout[tier]} target="_blank" rel="noopener noreferrer"
-      className={cx(CELL, 'press border-transparent text-white', tier === 'pro' && 'bg-blue')}
-      style={tier === 'max' ? { background: MAX_PURPLE } : undefined}>Purchase {PERKS[tier].name}</a>
+    <button type="button" onClick={() => void checkout.start(tier)} disabled={checkout.busy !== null}
+      className={cx(CELL, 'press border-transparent text-white disabled:opacity-70', tier === 'pro' && 'bg-blue')}
+      style={tier === 'max' ? { background: MAX_PURPLE } : undefined}>{opening ? 'Opening…' : `Purchase ${PERKS[tier].name}`}</button>
   )
 }
 
@@ -62,8 +67,9 @@ function FreeCell({ current, onFree }: { current: PlanTier | null; onFree?: () =
   return <p className={cx(CELL, current ? 'border-line text-faint' : 'border-transparent bg-ok/10 text-ok')}>{current ? 'Free' : 'Your plan'}</p>
 }
 
-/** Free, Pro and Max side by side, with the price per day. Checkout opens once Polar is live. */
+/** Free, Pro and Max side by side, with the price per day. Purchase opens a checkout for this account. */
 export function PlanComparison({ current = null, onFree }: { current?: PlanTier | null; onFree?: () => void }) {
+  const checkout = useStartCheckout()
   return (
     <div className="overflow-hidden rounded-2xl border-2 border-line bg-card">
       <table className="w-full table-fixed border-collapse text-center">
@@ -89,8 +95,8 @@ export function PlanComparison({ current = null, onFree }: { current?: PlanTier 
           <tr>
             <td className="px-3 py-4 text-left text-[12px] text-faint sm:px-4">Cancel any time</td>
             <td className="px-1 py-4"><FreeCell current={current} onFree={onFree} /></td>
-            <td className="px-1 py-4"><Buy tier="pro" current={current} /></td>
-            <td className="px-1 py-4"><Buy tier="max" current={current} /></td>
+            <td className="px-1 py-4"><Buy tier="pro" current={current} checkout={checkout} /></td>
+            <td className="px-1 py-4"><Buy tier="max" current={current} checkout={checkout} /></td>
           </tr>
         </tbody>
       </table>

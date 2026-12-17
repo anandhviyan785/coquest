@@ -127,7 +127,7 @@ export interface UserState {
   gemLog: GemTx[]
   /** Hashes of redeem codes this account has used, so each works once. */
   redeemed: string[]
-  /** The paid plan (Pro or Max) unlocked with a Polar licence key, or null on the free plan. */
+  /** The paid plan (Pro or Max) this account subscribes to on Polar, or null on the free plan. */
   plan: PlanState | null
   /** Plans whose welcome gems this account has already received, so they are given once. */
   planGems: PlanTier[]
@@ -139,9 +139,7 @@ export type PlanTier = 'pro' | 'max'
 
 export interface PlanState {
   tier: PlanTier
-  /** The licence key from the Polar receipt e-mail. */
-  key: string
-  /** When the key was first activated here, and when Polar last confirmed it (ISO times). */
+  /** When the plan was first switched on, and when the server last confirmed it (ISO times). */
   activatedAt: string
   checkedAt: string
   /** Week start (YYYY-MM-DD) the weekly perks were last given for, and boss retries used that week. */

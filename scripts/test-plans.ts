@@ -1,5 +1,5 @@
 /**
- * Tests CoQuest Pro and Max: licence checks against Polar's answers, welcome gems (once per plan),
+ * Tests CoQuest Pro and Max: the account plan API answers, welcome gems (once per plan),
  * weekly streak freezes and boss retries, the offline grace period, certificates and detailed stats.
  *   node scripts/test-plans.ts
  */
@@ -8,8 +8,8 @@ import { COURSES, courseSteps } from '../src/content/index.ts'
 import { certificateUrl, earnedCertificates, linkedInUrl, readCertificate } from '../src/lib/certificates.ts'
 import { focusUnits, unitStats } from '../src/lib/detailedStats.ts'
 import { newUserState } from '../src/lib/gamification.ts'
-import { checkLicence, readValidation } from '../src/lib/polar.ts'
-import { GRACE_MS, activatePlan, activeTier, applyWeeklyPerks, bossRetriesLeft, confirmPlan, endPlan, needsRecheck, readPlan, spendBossRetry } from '../src/lib/plans.ts'
+import { fetchAccountPlan, readPlanResponse, requestCheckout } from '../src/lib/planApi.ts'
+import { GRACE_MS, activatePlan, activeTier, applyWeeklyPerks, bossRetriesLeft, applyAccountPlan, endPlan, needsRecheck, readPlan, spendBossRetry } from '../src/lib/plans.ts'
 import { MAX_SAVERS } from '../src/lib/rewards.ts'
 import type { UserState } from '../src/lib/types.ts'
 
@@ -28,94 +28,97 @@ const MON = '2026-12-14'
 const NEXT_MON = '2026-12-21'
 const NOW = new Date('2026-12-16T10:00:00Z')
 const LATER = (ms: number) => new Date(NOW.getTime() + ms)
-const CONFIG = { organizationId: 'org-1', benefits: { pro: 'benefit-pro', max: 'benefit-max' } }
 const fresh = (): UserState => ({ ...newUserState('ada'), freezes: 0 })
 
-// ── Licence checks ──────────────────────────────────────────────────────
-await test('a granted Pro key unlocks Pro and a Max key unlocks Max', () => {
-  assert.deepEqual(readValidation(200, { status: 'granted', benefit_id: 'benefit-pro' }, CONFIG, NOW), { ok: true, tier: 'pro' })
-  assert.deepEqual(readValidation(200, { status: 'granted', benefit_id: 'benefit-max' }, CONFIG, NOW), { ok: true, tier: 'max' })
+// ── Plan API answers ────────────────────────────────────────────────────
+await test("the server's answer becomes a plan, and odd answers are not trusted", () => {
+  assert.deepEqual(readPlanResponse(200, { success: true, data: { tier: 'max' } }), { ok: true, tier: 'max' })
+  assert.deepEqual(readPlanResponse(200, { success: true, data: { tier: null } }), { ok: true, tier: null })
+  assert.deepEqual(readPlanResponse(200, { success: true, data: { tier: 'ultra' } }), { ok: false, reason: 'unavailable' })
+  assert.deepEqual(readPlanResponse(401, { success: false, error: 'unauthorized' }), { ok: false, reason: 'signed_out' })
+  assert.deepEqual(readPlanResponse(503, { success: false, error: 'not_configured' }), { ok: false, reason: 'not_configured' })
+  assert.deepEqual(readPlanResponse(502, null), { ok: false, reason: 'unavailable' })
 })
-await test('cancelled, disabled or expired keys do not unlock anything', () => {
-  assert.equal(readValidation(200, { status: 'revoked', benefit_id: 'benefit-pro' }, CONFIG, NOW).ok, false)
-  assert.equal(readValidation(200, { status: 'disabled', benefit_id: 'benefit-max' }, CONFIG, NOW).ok, false)
-  assert.equal(readValidation(200, { status: 'granted', benefit_id: 'benefit-max', expires_at: '2026-12-01T00:00:00Z' }, CONFIG, NOW).ok, false)
-})
-await test('unknown keys and keys for other products are refused', () => {
-  assert.deepEqual(readValidation(404, { error: 'ResourceNotFound' }, CONFIG, NOW), { ok: false, reason: 'invalid' })
-  assert.deepEqual(readValidation(200, { status: 'granted', benefit_id: 'something-else' }, CONFIG, NOW), { ok: false, reason: 'unknown_plan' })
-})
-await test('the key is sent to Polar with the organisation id, and odd input never is', async () => {
-  let sent: unknown = null
+await test('the plan is asked for with the session token, and a network failure is reported', async () => {
+  let auth = ''
   const fake = (async (_url: string, init: RequestInit) => {
-    sent = JSON.parse(String(init.body))
-    return new Response(JSON.stringify({ status: 'granted', benefit_id: 'benefit-max' }), { status: 200 })
+    auth = (init.headers as Record<string, string>).Authorization
+    return new Response(JSON.stringify({ success: true, data: { tier: 'pro' } }), { status: 200 })
   }) as typeof fetch
-  assert.deepEqual(await checkLicence('  ABCD-1234-EFGH  ', CONFIG, fake), { ok: true, tier: 'max' })
-  assert.deepEqual(sent, { key: 'ABCD-1234-EFGH', organization_id: 'org-1' })
-  sent = null
-  assert.equal((await checkLicence('<script>', CONFIG, fake)).ok, false)
-  assert.equal(sent, null)
-})
-await test('before Polar is set up, nothing is checked', async () => {
-  assert.deepEqual(await checkLicence('ABCD-1234-EFGH', { organizationId: '', benefits: { pro: '', max: '' } }), { ok: false, reason: 'not_configured' })
-})
-await test('a network failure is reported as such', async () => {
+  assert.deepEqual(await fetchAccountPlan('tok', fake), { ok: true, tier: 'pro' })
+  assert.equal(auth, 'Bearer tok')
+  assert.deepEqual(await fetchAccountPlan(null, fake), { ok: false, reason: 'signed_out' })
   const broken = (async () => { throw new Error('offline') }) as typeof fetch
-  assert.deepEqual(await checkLicence('ABCD-1234-EFGH', CONFIG, broken), { ok: false, reason: 'network' })
+  assert.deepEqual(await fetchAccountPlan('tok', broken), { ok: false, reason: 'network' })
+})
+await test('checkout sends only the plan and opens only a Polar page', async () => {
+  let sent: unknown = null
+  const fake = (url: string) => (async (_u: string, init: RequestInit) => {
+    sent = JSON.parse(String(init.body))
+    return new Response(JSON.stringify({ success: true, data: { url } }), { status: 200 })
+  }) as typeof fetch
+  assert.deepEqual(await requestCheckout('max', 'tok', fake('https://polar.sh/checkout/polar_c_1')), { ok: true, url: 'https://polar.sh/checkout/polar_c_1' })
+  assert.deepEqual(sent, { tier: 'max' })
+  assert.deepEqual(await requestCheckout('max', 'tok', fake('https://evil.example/pay')), { ok: false, reason: 'unavailable' })
+})
+await test("the account's plan switches perks on, and no plan ends them", () => {
+  const on = applyAccountPlan(fresh(), 'pro', MON, NOW)
+  assert.equal(activeTier(on, NOW), 'pro')
+  assert.equal(applyAccountPlan(on, null, MON, NOW).plan, null)
+  assert.equal(applyAccountPlan(fresh(), null, MON, NOW).plan, null)
 })
 
 // ── Perks ───────────────────────────────────────────────────────────────
 await test('Pro gives 10,000 gems and 1 freeze; Max gives 50,000 gems and 3 freezes', () => {
-  const pro = activatePlan(fresh(), 'pro', 'KEY-PRO-1', MON, NOW)
+  const pro = activatePlan(fresh(), 'pro', MON, NOW)
   assert.equal(pro.gems, 10_000)
   assert.equal(pro.freezes, 1)
-  const max = activatePlan(fresh(), 'max', 'KEY-MAX-1', MON, NOW)
+  const max = activatePlan(fresh(), 'max', MON, NOW)
   assert.equal(max.gems, 50_000)
   assert.equal(max.freezes, 3)
 })
 await test('welcome gems come once per plan, even after cancelling and subscribing again', () => {
-  const once = activatePlan(fresh(), 'pro', 'KEY-PRO-1', MON, NOW)
-  const again = activatePlan(endPlan(once), 'pro', 'KEY-PRO-2', MON, NOW)
+  const once = activatePlan(fresh(), 'pro', MON, NOW)
+  const again = activatePlan(endPlan(once), 'pro', MON, NOW)
   assert.equal(again.gems, 10_000)
-  const upgraded = activatePlan(again, 'max', 'KEY-MAX-1', MON, NOW)
+  const upgraded = activatePlan(again, 'max', MON, NOW)
   assert.equal(upgraded.gems, 60_000)
 })
 await test('free freezes come once a week and never above the usual cap', () => {
-  const s = activatePlan(fresh(), 'max', 'KEY-MAX-1', MON, NOW)
+  const s = activatePlan(fresh(), 'max', MON, NOW)
   assert.equal(applyWeeklyPerks(s, '2026-12-18', NOW).freezes, 3, 'same week: nothing new')
   const next = applyWeeklyPerks(s, NEXT_MON, LATER(5 * 24 * 3600 * 1000))
   assert.equal(next.freezes, MAX_SAVERS)
 })
-await test('re-checking the key does not give gems or freezes twice', () => {
-  const s = activatePlan(fresh(), 'pro', 'KEY-PRO-1', MON, NOW)
-  const checked = confirmPlan(s, 'pro', MON, LATER(3600 * 1000))
+await test('re-checking the account does not give gems or freezes twice', () => {
+  const s = activatePlan(fresh(), 'pro', MON, NOW)
+  const checked = applyAccountPlan(s, 'pro', MON, LATER(3600 * 1000))
   assert.equal(checked.gems, s.gems)
   assert.equal(checked.freezes, s.freezes)
 })
 await test('Pro has 3 boss retries a week and Max has 5, refilled each week', () => {
-  let s = activatePlan(fresh(), 'pro', 'KEY-PRO-1', MON, NOW)
+  let s = activatePlan(fresh(), 'pro', MON, NOW)
   assert.equal(bossRetriesLeft(s, MON, NOW), 3)
   for (let i = 0; i < 4; i += 1) s = spendBossRetry(s, MON, NOW)
   assert.equal(bossRetriesLeft(s, MON, NOW), 0)
   assert.equal(bossRetriesLeft(s, NEXT_MON, NOW), 3)
-  assert.equal(bossRetriesLeft(activatePlan(fresh(), 'max', 'KEY-MAX-1', MON, NOW), MON, NOW), 5)
+  assert.equal(bossRetriesLeft(activatePlan(fresh(), 'max', MON, NOW), MON, NOW), 5)
 })
 await test('the free plan has no boss retries', () => {
   assert.equal(bossRetriesLeft(fresh(), MON, NOW), 0)
   assert.equal(spendBossRetry(fresh(), MON, NOW).plan, null)
 })
-await test('perks keep working offline for a week, then stop until Polar confirms the key', () => {
-  const s = activatePlan(fresh(), 'max', 'KEY-MAX-1', MON, NOW)
+await test('perks keep working offline for a week, then stop until the account is checked again', () => {
+  const s = activatePlan(fresh(), 'max', MON, NOW)
   assert.equal(needsRecheck(s, LATER(3600 * 1000)), false)
   assert.equal(needsRecheck(s, LATER(25 * 3600 * 1000)), true)
   assert.equal(activeTier(s, LATER(GRACE_MS - 1000)), 'max')
   assert.equal(activeTier(s, LATER(GRACE_MS + 1000)), null)
 })
 await test('saved plans are read back, and tampered ones are dropped', () => {
-  const s = activatePlan(fresh(), 'pro', 'KEY-PRO-1', MON, NOW)
+  const s = activatePlan(fresh(), 'pro', MON, NOW)
   assert.deepEqual(readPlan(JSON.parse(JSON.stringify(s.plan))), s.plan)
-  assert.equal(readPlan({ tier: 'ultra', key: 'x', checkedAt: NOW.toISOString() }), null)
+  assert.equal(readPlan({ tier: 'ultra', checkedAt: NOW.toISOString() }), null)
   assert.equal(readPlan('pro'), null)
 })
 

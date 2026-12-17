@@ -1,0 +1,115 @@
+/**
+ * CoQuest Pro and Max belong to the learner's account, not to a licence key.
+ * Checkout is created here with the Supabase user id as Polar's external customer id, and the plan is
+ * read back from Polar's customer state. A purchase made with the same confirmed email (for example
+ * through an old checkout link) is found too. The leading underscore keeps Vercel from serving this file.
+ */
+
+export type Tier = 'pro' | 'max'
+export interface Account { id: string; /** Only a confirmed email, so nobody can claim another person's purchase. */ email: string | null }
+export interface ServerConfig { polarToken: string; supabaseUrl: string; supabaseKey: string; polarApi?: string }
+
+type Fetch = typeof fetch
+
+/** Public IDs from Polar (they appear on Polar's own checkout pages). */
+export const ORGANIZATION_ID = '85c899b2-29c8-4bb8-873b-0dcd65a3afc2'
+export const PRODUCTS: Readonly<Record<Tier, string>> = {
+  pro: 'd0bd0e70-b928-4a47-9dae-f1268969d0ec',
+  max: '8edbed96-50e1-4e9e-8218-8ac1e3856870',
+}
+const POLAR_API = 'https://api.polar.sh'
+const SITE = 'https://www.coquest.website'
+const RETURN_HOSTS = /^(www\.)?coquest\.website$|\.vercel\.app$|^localhost$|^127\.0\.0\.1$/
+const BEARER = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/
+const COUNTING = new Set(['active', 'trialing'])
+const TIERS_BEST_FIRST: Tier[] = ['max', 'pro']
+const MAX_EMAIL_MATCHES = 10
+
+export const isTier = (value: unknown): value is Tier => value === 'pro' || value === 'max'
+
+export const readServerConfig = (env: Record<string, string | undefined> = process.env): ServerConfig => ({
+  polarToken: env.POLAR_ACCESS_TOKEN ?? '',
+  supabaseUrl: (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, ''),
+  supabaseKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '',
+})
+
+export const isConfigured = (config: ServerConfig): boolean => Boolean(config.polarToken && config.supabaseUrl && config.supabaseKey)
+
+/** Asks Supabase who owns this session token. Null when the token is missing or not accepted. */
+export async function verifyAccount(authorization: string | null, config: ServerConfig, fetchImpl: Fetch = fetch): Promise<Account | null> {
+  const token = BEARER.exec(authorization ?? '')?.[1]
+  if (!token) return null
+  const res = await fetchImpl(`${config.supabaseUrl}/auth/v1/user`, { headers: { apikey: config.supabaseKey, Authorization: `Bearer ${token}` } })
+  if (res.status === 401 || res.status === 403) return null
+  if (!res.ok) throw new Error(`Supabase user lookup returned ${res.status}`)
+  const user = (await res.json()) as { id?: unknown; email?: unknown; email_confirmed_at?: unknown }
+  if (typeof user.id !== 'string' || !user.id) return null
+  const email = typeof user.email === 'string' && user.email_confirmed_at ? user.email : null
+  return { id: user.id, email }
+}
+
+const polar = (config: ServerConfig, fetchImpl: Fetch, path: string, init: RequestInit = {}) =>
+  fetchImpl(`${config.polarApi ?? POLAR_API}${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${config.polarToken}`, Accept: 'application/json', 'Content-Type': 'application/json' },
+  })
+
+interface CustomerState { active_subscriptions?: { product_id?: unknown; status?: unknown }[] }
+
+/** The best plan among a customer's running subscriptions. */
+export const tierOf = (state: CustomerState | null): Tier | null => {
+  const products = new Set((state?.active_subscriptions ?? []).filter((s) => COUNTING.has(String(s.status))).map((s) => s.product_id))
+  return TIERS_BEST_FIRST.find((tier) => products.has(PRODUCTS[tier])) ?? null
+}
+
+/** Customer state, or null when Polar has no such customer. Other failures throw. */
+async function stateAt(config: ServerConfig, fetchImpl: Fetch, path: string): Promise<CustomerState | null> {
+  const res = await polar(config, fetchImpl, path)
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`Polar ${path} returned ${res.status}`)
+  return (await res.json()) as CustomerState
+}
+
+async function tierByEmail(account: Account, config: ServerConfig, fetchImpl: Fetch): Promise<Tier | null> {
+  if (!account.email) return null
+  const query = new URLSearchParams({ organization_id: ORGANIZATION_ID, email: account.email, limit: String(MAX_EMAIL_MATCHES) })
+  const res = await polar(config, fetchImpl, `/v1/customers/?${query}`)
+  if (!res.ok) throw new Error(`Polar customer search returned ${res.status}`)
+  const { items = [] } = (await res.json()) as { items?: { id?: unknown; external_id?: unknown }[] }
+  const mine = items.filter((c) => typeof c.id === 'string' && (!c.external_id || c.external_id === account.id))
+  const tiers = await Promise.all(mine.map(async (c) => tierOf(await stateAt(config, fetchImpl, `/v1/customers/${encodeURIComponent(String(c.id))}/state`))))
+  return TIERS_BEST_FIRST.find((tier) => tiers.includes(tier)) ?? null
+}
+
+/** The plan this account is paying for right now, or null for the free plan. */
+export async function planFor(account: Account, config: ServerConfig, fetchImpl: Fetch = fetch): Promise<Tier | null> {
+  const byAccount = tierOf(await stateAt(config, fetchImpl, `/v1/customers/external/${encodeURIComponent(account.id)}/state`))
+  return byAccount ?? tierByEmail(account, config, fetchImpl)
+}
+
+/** Where Polar sends the buyer after paying: always back to CoQuest's Plans page. */
+export const successUrl = (origin: string): string => {
+  let base = SITE
+  try {
+    const url = new URL(origin)
+    if (RETURN_HOSTS.test(url.hostname)) base = url.origin
+  } catch {
+    // An unreadable origin falls back to the main site.
+  }
+  return `${base}/plans?checkout_id={CHECKOUT_ID}`
+}
+
+/** Creates a Polar checkout for one plan, tied to this account. Returns the checkout page URL. */
+export async function createCheckout(account: Account, tier: Tier, origin: string, config: ServerConfig, fetchImpl: Fetch = fetch): Promise<string> {
+  const body = {
+    products: [PRODUCTS[tier]],
+    external_customer_id: account.id,
+    ...(account.email ? { customer_email: account.email } : {}),
+    success_url: successUrl(origin),
+  }
+  const res = await polar(config, fetchImpl, '/v1/checkouts/', { method: 'POST', body: JSON.stringify(body) })
+  if (!res.ok) throw new Error(`Polar checkout returned ${res.status}: ${await res.text()}`)
+  const { url } = (await res.json()) as { url?: unknown }
+  if (typeof url !== 'string' || !url.startsWith('https://')) throw new Error('Polar checkout had no URL')
+  return url
+}

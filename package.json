@@ -25,7 +25,7 @@
     "test:security": "node scripts/test-security.ts",
     "test:analytics": "node scripts/test-analytics.ts",
     "test:plans": "node scripts/test-plans.ts",
-    "test:claim": "node scripts/test-claim.ts",
+    "test:plan-api": "node scripts/test-plan-api.ts",
     "test:xp": "node scripts/gen-xp-catalog.ts --check && node scripts/test-xp.ts",
     "xp:catalog": "node scripts/gen-xp-catalog.ts"
   },
