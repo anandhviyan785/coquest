@@ -13,7 +13,7 @@ const QUESTION_MAX = 1000
 const SOLUTION_ASK = 'Show me the full solution, please.'
 const FENCE = /```[^\n]*\n([\s\S]*?)```/g
 
-/** QUEST's answer: code fences as code blocks, the rest as paragraphs. React escapes all of it. */
+/** The tutor's answer: code fences as code blocks, the rest as paragraphs. React escapes all of it. */
 function Answer({ text }: { text: string }) {
   const parts: { code: boolean; text: string }[] = []
   let last = 0
@@ -49,7 +49,7 @@ function Upsell() {
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
       <MascotAvatar expression="curious" size={72} />
       <p className="text-lg font-bold text-ink">{TUTOR_ERROR_MESSAGE.plan_required}</p>
-      <p className="text-[15px] text-mute">Ask QUEST about any lesson or your code, and get hints that help you solve it yourself.</p>
+      <p className="text-[15px] text-mute">Ask the tutor about any lesson or your code, and get hints that help you solve it yourself.</p>
       <LinkButton to="/plans" size="lg">See Max</LinkButton>
     </div>
   )
@@ -79,7 +79,7 @@ function useTutorChat(context: TutorContext) {
   return { turns, busy, error, ask }
 }
 
-/** The QUEST tutor panel (a CoQuest Max perk). Free and Pro learners see what Max adds instead. */
+/** The tutor panel (a CoQuest Max perk). Free and Pro learners see what Max adds instead. */
 export function QuestTutor({ context, onClose }: { context: TutorContext; onClose: () => void }) {
   const { state } = useApp()
   const { turns, busy, error, ask } = useTutorChat(context)
@@ -102,23 +102,23 @@ export function QuestTutor({ context, onClose }: { context: TutorContext; onClos
   const answered = turns.some((t) => t.role === 'quest')
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-end sm:items-stretch" role="dialog" aria-modal="true" aria-label="Ask QUEST">
-      <button aria-label="Close QUEST" className="absolute inset-0 cursor-default bg-black/40" onClick={onClose} />
+    <div className="fixed inset-0 z-50 flex items-end justify-end sm:items-stretch" role="dialog" aria-modal="true" aria-label="Tutor">
+      <button aria-label="Close tutor" className="absolute inset-0 cursor-default bg-black/40" onClick={onClose} />
       <section className="animate-rise relative flex h-[85vh] w-full flex-col rounded-t-2xl bg-card sm:h-full sm:max-w-[420px] sm:rounded-none sm:border-l-2 sm:border-line">
         <header className="flex items-center gap-3 border-b-2 border-line px-4 py-3">
           <MascotAvatar expression="happy" size={36} />
           <div className="flex-1">
-            <h2 className="text-[17px] font-extrabold text-ink">Ask QUEST</h2>
+            <h2 className="text-[17px] font-extrabold text-ink">Tutor</h2>
             <p className="text-[12px] text-mute">{context.lesson || 'Your coding tutor'}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close QUEST" className="text-faint hover:text-mute"><X size={24} strokeWidth={3} /></button>
+          <button type="button" onClick={onClose} aria-label="Close tutor" className="text-faint hover:text-mute"><X size={24} strokeWidth={3} /></button>
         </header>
         {!isMax ? <Upsell /> : (
           <>
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
               {turns.length === 0 && <Prose text="Stuck? Ask me about this step or your code. I will give you a hint first, so you can crack it yourself." className="text-[15px] text-mute" />}
               {turns.map((turn, i) => <Bubble key={i} turn={turn} />)}
-              {busy && <p className="flex items-center gap-2 text-[14px] text-mute"><LoaderCircle size={16} className="animate-spin" />QUEST is thinking…</p>}
+              {busy && <p className="flex items-center gap-2 text-[14px] text-mute"><LoaderCircle size={16} className="animate-spin" />Thinking…</p>}
               {error && <p role="alert" className="rounded-xl bg-bad/10 px-3 py-2 text-[14px] text-bad">{TUTOR_ERROR_MESSAGE[error]}</p>}
               <div ref={end} />
             </div>
@@ -142,11 +142,11 @@ export function QuestTutor({ context, onClose }: { context: TutorContext; onClos
   )
 }
 
-/** The button that opens QUEST. */
+/** The button that opens the tutor. */
 export function AskQuestButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="press inline-flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-line px-3 py-1.5 text-[14px] font-bold text-blue hover:border-blue">
-      <MessageCircleQuestion size={18} />Ask QUEST
+      <MessageCircleQuestion size={18} />Tutor
     </button>
   )
 }

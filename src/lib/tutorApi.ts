@@ -1,5 +1,5 @@
 /**
- * Talks to CoQuest's QUEST tutor API (api/tutor.ts). The server checks the account's plan, so every call
+ * Talks to CoQuest's tutor API (api/tutor.ts). The server checks the account's plan, so every call
  * says which account is asking (its id and email, plus the session token when accounts live on a server).
  * Pure apart from fetch, so scripts/test-tutor.ts can run it in Node.
  */
@@ -14,13 +14,13 @@ export type TutorError = 'signed_out' | 'plan_required' | 'not_configured' | 'ra
 export type TutorReply = { ok: true; answer: string } | { ok: false; reason: TutorError }
 
 export const TUTOR_ERROR_MESSAGE: Record<TutorError, string> = {
-  signed_out: 'Sign in to your coquest account to ask QUEST.',
-  plan_required: 'The QUEST tutor is part of coquest Max.',
-  not_configured: 'QUEST is not available yet. Please try again later.',
+  signed_out: 'Sign in to your coquest account to use the tutor.',
+  plan_required: 'The tutor is part of coquest Max.',
+  not_configured: 'The tutor is not available yet. Please try again later.',
   rate_limited: 'That is a lot of questions at once. Take a breath and ask again in a minute.',
-  invalid: 'QUEST could not read that question. Try a shorter one.',
+  invalid: 'The tutor could not read that question. Try a shorter one.',
   network: 'Could not reach coquest. Check your connection and try again.',
-  unavailable: 'QUEST is busy right now. Please try again in a moment.',
+  unavailable: 'The tutor is busy right now. Please try again in a moment.',
 }
 
 const KNOWN: readonly TutorError[] = ['plan_required', 'not_configured', 'rate_limited', 'invalid']
@@ -37,7 +37,7 @@ export const readTutorResponse = (status: number, body: unknown): TutorReply => 
   return { ok: false, reason: known ?? 'unavailable' }
 }
 
-/** Asks QUEST a question about the current lesson or code. */
+/** Asks the tutor a question about the current lesson or code. */
 export async function askQuest(input: TutorInput, who: PlanIdentity, fetchImpl: typeof fetch = fetch): Promise<TutorReply> {
   if (!who.accountId && !who.token) return { ok: false, reason: 'signed_out' }
   try {
@@ -45,7 +45,7 @@ export async function askQuest(input: TutorInput, who: PlanIdentity, fetchImpl: 
     const res = await fetchImpl('/api/tutor', { method: 'POST', headers, body: JSON.stringify({ ...input, accountId: who.accountId, email: who.email }) })
     return readTutorResponse(res.status, await res.json().catch(() => null))
   } catch (err) {
-    console.warn('Could not reach the QUEST tutor', err)
+    console.warn('Could not reach the tutor', err)
     return { ok: false, reason: 'network' }
   }
 }

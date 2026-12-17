@@ -25,7 +25,7 @@ const ROWS: Row[] = [
   { label: 'LinkedIn certificates', free: false, pro: false, max: true },
   { label: 'Detailed stats', free: false, pro: false, max: true },
   { label: 'Early access to new courses', free: false, pro: false, max: true },
-  { label: 'QUEST tutor', free: false, pro: false, max: true },
+  { label: 'Tutor', free: false, pro: false, max: true },
 ]
 
 function Value({ cell }: { cell: Cell }) {

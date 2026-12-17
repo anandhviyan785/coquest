@@ -98,10 +98,10 @@ await test('history keeps only well-formed turns, the most recent ones', () => {
 await test('the system prompt asks for beginner answers with hints before solutions', () => {
   assert.match(TUTOR_SYSTEM, /beginner/i)
   assert.match(TUTOR_SYSTEM, /hint/i)
-  assert.match(TUTOR_SYSTEM, /QUEST/)
+  assert.match(TUTOR_SYSTEM, /coquest tutor/)
   assert.doesNotMatch(TUTOR_SYSTEM, /\$\{/)
 })
-await test('QUEST never names the model or company behind it', () => {
+await test('the tutor never names the model or company behind it', () => {
   assert.match(TUTOR_SYSTEM, /Never name an AI model, provider or company/)
   assert.doesNotMatch(TUTOR_SYSTEM, /claude|anthropic|opus/i)
 })

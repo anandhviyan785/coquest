@@ -43,7 +43,7 @@ export const PLAN_FEATURES: Readonly<Record<PlanTier, readonly { text: string; s
     { text: 'Certificates you can share on LinkedIn' },
     { text: 'Detailed stats on your progress' },
     { text: 'Early access to new courses and features' },
-    { text: 'QUEST tutor for any lesson or code' },
+    { text: 'Tutor for any lesson or code' },
   ],
 }
 
