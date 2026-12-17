@@ -1,9 +1,10 @@
 /** Small helpers shared by the API functions. The leading underscore keeps Vercel from serving this file. */
 
 /** polar_access: Polar refused CoQuest's access token (a missing permission), so it must be replaced. */
-export type ApiError = 'unauthorized' | 'invalid' | 'not_configured' | 'upstream' | 'rate_limited' | 'polar_access'
+/** plan_required: the feature belongs to a paid plan this account does not have. */
+export type ApiError = 'unauthorized' | 'invalid' | 'not_configured' | 'upstream' | 'rate_limited' | 'polar_access' | 'plan_required'
 
-export const STATUS: Record<ApiError, number> = { unauthorized: 401, invalid: 400, not_configured: 503, upstream: 502, rate_limited: 429, polar_access: 502 }
+export const STATUS: Record<ApiError, number> = { unauthorized: 401, invalid: 400, not_configured: 503, upstream: 502, rate_limited: 429, polar_access: 502, plan_required: 403 }
 
 export const json = (status: number, body: unknown): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
@@ -17,11 +18,11 @@ export const fail = (error: ApiError, reason?: string): Response =>
 const WINDOW_MS = 60_000
 const MAX_PER_WINDOW = 30
 
-/** A few requests a minute per address, kept per server instance. */
-export const allowRequest = (hits: Map<string, number[]>, ip: string, now: number): boolean => {
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS)
-  hits.set(ip, [...recent, now])
-  return recent.length < MAX_PER_WINDOW
+/** A few requests a minute per key (an address, or an account), kept per server instance. */
+export const allowRequest = (hits: Map<string, number[]>, key: string, now: number, max = MAX_PER_WINDOW, windowMs = WINDOW_MS): boolean => {
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs)
+  hits.set(key, [...recent, now])
+  return recent.length < max
 }
 
 export const clientIp = (request: Request): string =>
@@ -34,10 +35,10 @@ export const upstreamError = (err: unknown): ApiError =>
 const MAX_BODY_CHARS = 2_000
 
 /** The request's JSON body, or null when it is missing, too large or not JSON. */
-export const readJson = async (request: Request): Promise<unknown> => {
+export const readJson = async (request: Request, maxChars = MAX_BODY_CHARS): Promise<unknown> => {
   try {
     const text = await request.text()
-    return text.length > MAX_BODY_CHARS ? null : JSON.parse(text)
+    return text.length > maxChars ? null : JSON.parse(text)
   } catch {
     return null
   }

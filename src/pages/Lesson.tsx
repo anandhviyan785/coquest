@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { BoltIcon, GemIcon } from '../components/icons'
 import { Toasts, useRewardToasts } from '../components/Layout'
 import { Mascot } from '../components/Mascot'
+import { AskQuestButton, QuestTutor } from '../components/QuestTutor'
 import { StreakCelebration } from '../components/StreakCelebration'
 import { Button, LinkButton, ScreenFooter as LessonFooter } from '../components/ui'
 import { ExampleStep, PredictStep } from '../components/lesson/PredictStep'
@@ -22,7 +23,8 @@ import { withName } from '../lib/greeting'
 import { buildFlow, comboMessage, nudgeFor, praiseFor, withReview } from '../lib/lessonFlow'
 import type { FlowStep } from '../lib/lessonFlow'
 import { canExecute, compilerConfigured, needsCompiler } from '../lib/runner'
-import type { LangId } from '../lib/types'
+import type { LangId, Lesson } from '../lib/types'
+import type { TutorContext } from '../lib/tutorApi'
 import { useApp } from '../state/AppContext'
 
 const MAX_TRACKED_SECONDS = 30 * 60
@@ -33,6 +35,15 @@ const playable = (lang: LangId): boolean =>
 
 const flowFor = (ref: { course: { id: LangId }; lesson: Parameters<typeof buildFlow>[0] }): FlowStep[] =>
   buildFlow(ref.lesson, { playable: playable(ref.course.id) })
+
+/** What QUEST is told about the step on screen: its text and the code the learner is looking at or writing. */
+const tutorContextFor = (courseName: string, lesson: Lesson, current: FlowStep | undefined, exerciseCode: string): TutorContext => {
+  const base = { course: courseName, lesson: lesson.title }
+  if (current?.kind === 'teach') return { ...base, step: current.text, code: lesson.example.code }
+  if (current?.kind === 'question') return { ...base, step: current.question.prompt, code: current.question.code ?? '' }
+  if (current?.kind === 'exercise') return { ...base, step: lesson.exercise.prompt, code: exerciseCode }
+  return { ...base, step: lesson.summary, code: lesson.example.code }
+}
 
 interface Tally { correct: number; attempts: number }
 
@@ -53,6 +64,8 @@ export function LessonPage() {
   const [solved, setSolved] = useState(false)
   const [summary, setSummary] = useState<{ xp: number; accuracy: number; perfect: boolean; first: boolean; lastCelebrated: string | null } | null>(null)
   const [celebrating, setCelebrating] = useState(false)
+  const [tutorOpen, setTutorOpen] = useState(false)
+  const [exerciseCode, setExerciseCode] = useState(() => ref?.lesson.exercise.starter ?? '')
   const startedAt = useRef(0)
   const credited = useRef(false)
 
@@ -67,6 +80,8 @@ export function LessonPage() {
     setSolved(false)
     setSummary(null)
     setCelebrating(false)
+    setTutorOpen(false)
+    setExerciseCode(ref?.lesson.exercise.starter ?? '')
     const lang = ref?.course.id
     return () => {
       if (!credited.current) logTime(Math.min((Date.now() - startedAt.current) / 1000, MAX_TRACKED_SECONDS), lang)
@@ -140,6 +155,7 @@ export function LessonPage() {
               <span className="absolute inset-x-2 top-[22%] h-[22%] rounded-full bg-white/30" />
             </div>
           </div>
+          <AskQuestButton onClick={() => setTutorOpen(true)} />
         </header>
       )}
 
@@ -177,7 +193,7 @@ export function LessonPage() {
           <div className="flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-[860px] px-4 py-8">
               <p className="label mb-3 text-[13px] text-purple-dark">Your turn · coding exercise</p>
-              <Workbench lang={course.id} exercise={lesson.exercise} onCheck={onCheck} />
+              <Workbench lang={course.id} exercise={lesson.exercise} onCheck={onCheck} onCodeChange={setExerciseCode} />
             </div>
           </div>
           {solved && (
@@ -218,6 +234,7 @@ export function LessonPage() {
           </LessonFooter>
         </>
       )}
+      {tutorOpen && <QuestTutor context={tutorContextFor(course.name, lesson, current, exerciseCode)} onClose={() => setTutorOpen(false)} />}
       <Toasts />
     </div>
   )

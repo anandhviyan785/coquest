@@ -14,7 +14,7 @@ import type { PlanTier } from './types'
  * Who is asking, so the server knows whose plan to look up: the local account's id and email, or the
  * Supabase session (verified by the server) when accounts live on a server.
  */
-const identityOf = async (userId: string | null): Promise<PlanIdentity> => {
+export const identityOf = async (userId: string | null): Promise<PlanIdentity> => {
   if (!supabase) return { accountId: userId, email: userId ? emailOf(userId) ?? null : null, token: null }
   const { data, error } = await supabase.auth.getSession()
   if (error) console.warn('Could not read the CoQuest session', error)
