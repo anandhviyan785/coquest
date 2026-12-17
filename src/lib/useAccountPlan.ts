@@ -67,6 +67,7 @@ const leaveForPolar = async (url: string, beforeLeave?: () => void) => {
 export function useStartCheckout(): { start: (tier: PlanTier, beforeLeave?: () => void) => Promise<void>; busy: PlanTier | null } {
   const { userId, notify } = useApp()
   const navigate = useNavigate()
+  const refresh = useRefreshPlan()
   const [busy, setBusy] = useState<PlanTier | null>(null)
   const start = useCallback(async (tier: PlanTier, beforeLeave?: () => void) => {
     setBusy(tier)
@@ -74,6 +75,8 @@ export function useStartCheckout(): { start: (tier: PlanTier, beforeLeave?: () =
     if (!result.ok) {
       setBusy(null)
       notify({ kind: 'error', title: 'Could not open checkout', body: PLAN_ERROR_MESSAGE[result.reason] })
+      // The account already subscribes: bring its plan up to date so the page stops offering a purchase.
+      if (result.reason === 'subscribed') void refresh()
       return
     }
     const outcome = await openEmbeddedCheckout(result.url)
@@ -83,7 +86,7 @@ export function useStartCheckout(): { start: (tier: PlanTier, beforeLeave?: () =
       beforeLeave?.()
       navigate(outcome.returnPath)
     }
-  }, [userId, notify, navigate])
+  }, [userId, notify, navigate, refresh])
   return { start, busy }
 }
 

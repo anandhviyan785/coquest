@@ -3,7 +3,7 @@
  *   node scripts/test-plan-api.ts
  */
 import assert from 'node:assert/strict'
-import { CHECKOUT_LINKS, PRODUCTS, PolarError, linkCheckout, createCheckout, isConfigured, planFor, readLocalAccount, readServerConfig, resolveAccount, successUrl, tierOf, verifyAccount } from '../api/_plans.ts'
+import { CHECKOUT_LINKS, PRODUCTS, PolarError, checkoutFor, linkCheckout, createCheckout, isConfigured, planFor, readLocalAccount, readServerConfig, resolveAccount, successUrl, tierOf, verifyAccount } from '../api/_plans.ts'
 import type { Account, ServerConfig } from '../api/_plans.ts'
 import { allowRequest, upstreamError } from '../api/_http.ts'
 import { POST as planPOST } from '../api/plan.ts'
@@ -153,6 +153,34 @@ await test('the checkout link fallback fills in the account email', () => {
   assert.equal(`${url.origin}${url.pathname}`, CHECKOUT_LINKS.pro)
   assert.equal(url.searchParams.get('customer_email'), 'ada@example.com')
   assert.equal(new URL(linkCheckout({ id: USER, email: null }, 'max')).search, '')
+})
+
+await test('an account that already subscribes gets no second checkout', async () => {
+  const calls: Call[] = []
+  const f = fake({
+    [`https://polar.test/v1/customers/external/${USER}/state`]: { status: 200, body: { active_subscriptions: [sub(PRODUCTS.pro)] } },
+    'https://polar.test/v1/checkouts/': { status: 201, body: { url: 'https://polar.sh/checkout/polar_c_x' } },
+  }, calls)
+  assert.deepEqual(await checkoutFor(ACCOUNT, 'max', 'https://www.coquest.website', CONFIG, f), { kind: 'subscribed', tier: 'pro' })
+  assert.ok(!calls.some((c) => c.url.startsWith('https://polar.test/v1/checkouts/')), 'no checkout is created')
+})
+await test('a subscription found by email also blocks a second checkout', async () => {
+  const f = fake({
+    'https://polar.test/v1/customers/?': { status: 200, body: { items: [{ id: 'cus_1', email: 'ada@example.com', external_id: null }] } },
+    'https://polar.test/v1/customers/cus_1/state': { status: 200, body: { active_subscriptions: [sub(PRODUCTS.max, 'trialing')] } },
+  })
+  assert.deepEqual(await checkoutFor(ACCOUNT, 'pro', 'https://www.coquest.website', CONFIG, f), { kind: 'subscribed', tier: 'max' })
+})
+await test('an account without a subscription gets a checkout, or the link when Polar refuses', async () => {
+  const none = { 'https://polar.test/v1/customers/?': { status: 200, body: { items: [] } } }
+  const open = fake({ ...none, 'https://polar.test/v1/checkouts/': { status: 201, body: { url: 'https://polar.sh/checkout/polar_c_x' } } })
+  assert.deepEqual(await checkoutFor(ACCOUNT, 'pro', 'https://www.coquest.website', CONFIG, open), { kind: 'url', url: 'https://polar.sh/checkout/polar_c_x' })
+  const refused = fake({ ...none, 'https://polar.test/v1/checkouts/': { status: 403, body: { error: 'insufficient_scope' } } })
+  assert.deepEqual(await checkoutFor(ACCOUNT, 'pro', 'https://www.coquest.website', CONFIG, refused), { kind: 'url', url: linkCheckout(ACCOUNT, 'pro') })
+})
+await test('if subscriptions cannot be checked, no checkout is opened', async () => {
+  const down = fake({ 'https://polar.test/v1/customers/external/': { status: 500, body: {} } })
+  await assert.rejects(checkoutFor(ACCOUNT, 'pro', 'https://www.coquest.website', CONFIG, down))
 })
 
 // ── HTTP handlers ───────────────────────────────────────────────────────

@@ -6,7 +6,7 @@
  */
 import type { PlanTier } from './types.ts'
 
-export type PlanApiError = 'signed_out' | 'not_configured' | 'network' | 'unavailable' | 'polar_access'
+export type PlanApiError = 'signed_out' | 'not_configured' | 'network' | 'unavailable' | 'polar_access' | 'subscribed'
 export type PlanLookup = { ok: true; tier: PlanTier | null } | { ok: false; reason: PlanApiError }
 /** Who is asking. `token` is only set when accounts live on a server (Supabase). */
 export interface PlanIdentity { accountId: string | null; email: string | null; token: string | null }
@@ -17,6 +17,7 @@ export const PLAN_ERROR_MESSAGE: Record<PlanApiError, string> = {
   not_configured: 'Subscriptions are not available yet. Please try again later.',
   network: 'Could not reach CoQuest. Check your connection and try again.',
   unavailable: 'Subscriptions are not available right now. Please try again in a moment.',
+  subscribed: 'You already have a CoQuest subscription. Cancel it in Manage subscription before buying another plan.',
   polar_access: 'CoQuest cannot read subscriptions from Polar yet: its Polar access token is missing a permission (checkouts:write and customers:read are needed).',
 }
 
@@ -26,6 +27,7 @@ const failure = (status: number, body: Envelope | null): PlanApiError => {
   if (status === 401 || body?.error === 'unauthorized') return 'signed_out'
   if (body?.error === 'not_configured') return 'not_configured'
   if (body?.error === 'polar_access') return 'polar_access'
+  if (status === 409 || body?.error === 'subscribed') return 'subscribed'
   return 'unavailable'
 }
 

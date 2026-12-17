@@ -175,3 +175,23 @@ export const linkCheckout = (account: Account, tier: Tier): string => {
   if (account.email) url.searchParams.set('customer_email', account.email)
   return url.toString()
 }
+
+export type CheckoutDecision = { kind: 'url'; url: string } | { kind: 'subscribed'; tier: Tier }
+
+/**
+ * Where this account should go to buy `tier`. An account that already has an active subscription (found by
+ * account id or email) gets none: it must cancel first, or change plan in the portal. If subscriptions cannot
+ * be checked this throws, so no second subscription can slip through. When Polar refuses to create a checkout
+ * for CoQuest's token, the plain checkout link (with the email filled in) is used instead.
+ */
+export async function checkoutFor(account: Account, tier: Tier, origin: string, config: ServerConfig, fetchImpl: Fetch = fetch): Promise<CheckoutDecision> {
+  const current = await planFor(account, config, fetchImpl)
+  if (current) return { kind: 'subscribed', tier: current }
+  try {
+    return { kind: 'url', url: await createCheckout(account, tier, origin, config, fetchImpl) }
+  } catch (err) {
+    if (!(err instanceof PolarError && err.isAccess)) throw err
+    console.warn('Polar refused to create a checkout; using the checkout link instead', err.reason)
+    return { kind: 'url', url: linkCheckout(account, tier) }
+  }
+}

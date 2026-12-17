@@ -183,4 +183,8 @@ await test('the pop-up checkout returns to CoQuest only for its own success URL'
   assert.equal(returnPathOf('not a url', origin), null)
 })
 
+await test('the server refusing a second subscription reads as "subscribed"', () => {
+  assert.deepEqual(readPlanResponse(409, { success: false, data: { tier: 'pro' }, error: 'subscribed' }), { ok: false, reason: 'subscribed' })
+})
+
 console.log(`plans: ${passed} tests passed`)
