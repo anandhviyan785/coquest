@@ -1,5 +1,5 @@
 /**
- * POST /api/tutor  { accountId, email, question, context: { course, lesson, step, code }, history, wantSolution }
+ * POST /api/tutor  { accountId, email, question, context: { course, lesson, step, code }, history }
  * (plus Authorization: Bearer <Supabase token> when accounts are on a server)
  * QUEST tutor for CoQuest Max: { success: true, data: { answer } }. Free and Pro get 403 plan_required.
  */

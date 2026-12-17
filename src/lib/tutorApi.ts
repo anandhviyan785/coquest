@@ -8,7 +8,7 @@ import type { PlanIdentity } from './planApi.ts'
 export type TutorRole = 'learner' | 'quest'
 export interface TutorTurn { role: TutorRole; text: string }
 export interface TutorContext { course: string; lesson: string; step: string; code: string }
-export interface TutorInput { question: string; context: TutorContext; history: TutorTurn[]; wantSolution: boolean }
+export interface TutorInput { question: string; context: TutorContext; history: TutorTurn[] }
 
 export type TutorError = 'signed_out' | 'plan_required' | 'not_configured' | 'rate_limited' | 'invalid' | 'network' | 'unavailable'
 export type TutorReply = { ok: true; answer: string } | { ok: false; reason: TutorError }
@@ -37,7 +37,7 @@ export const readTutorResponse = (status: number, body: unknown): TutorReply => 
   return { ok: false, reason: known ?? 'unavailable' }
 }
 
-/** Asks the tutor a question about the current lesson or code. */
+/** Asks the tutor anything; the current lesson and code go along as background. */
 export async function askQuest(input: TutorInput, who: PlanIdentity, fetchImpl: typeof fetch = fetch): Promise<TutorReply> {
   if (!who.accountId && !who.token) return { ok: false, reason: 'signed_out' }
   try {

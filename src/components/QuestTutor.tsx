@@ -10,7 +10,6 @@ import { MascotAvatar } from './Mascot'
 import { Button, Code, LinkButton, Prose } from './ui'
 
 const QUESTION_MAX = 1000
-const SOLUTION_ASK = 'Show me the full solution, please.'
 const FENCE = /```[^\n]*\n([\s\S]*?)```/g
 
 /** The tutor's answer: code fences as code blocks, the rest as paragraphs. React escapes all of it. */
@@ -49,7 +48,7 @@ function Upsell() {
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
       <MascotAvatar expression="curious" size={72} />
       <p className="text-lg font-bold text-ink">{TUTOR_ERROR_MESSAGE.plan_required}</p>
-      <p className="text-[15px] text-mute">Ask the tutor about any lesson or your code, and get hints that help you solve it yourself.</p>
+      <p className="text-[15px] text-mute">Chat with your own tutor about anything: lessons, code, homework and more.</p>
       <LinkButton to="/plans" size="lg">See Max</LinkButton>
     </div>
   )
@@ -61,14 +60,14 @@ function useTutorChat(context: TutorContext) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<TutorError | null>(null)
 
-  const ask = async (question: string, wantSolution: boolean) => {
+  const ask = async (question: string) => {
     const text = question.trim()
     if (!text || busy) return
     const history = turns
     setTurns([...history, { role: 'learner', text }])
     setBusy(true)
     setError(null)
-    const reply = await askQuest({ question: text, context, history, wantSolution }, await identityOf(userId))
+    const reply = await askQuest({ question: text, context, history }, await identityOf(userId))
     setBusy(false)
     if (reply.ok) setTurns((t) => [...t, { role: 'quest', text: reply.answer }])
     else {
@@ -96,10 +95,9 @@ export function QuestTutor({ context, onClose }: { context: TutorContext; onClos
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    void ask(draft, false)
+    void ask(draft)
     setDraft('')
   }
-  const answered = turns.some((t) => t.role === 'quest')
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-end sm:items-stretch" role="dialog" aria-modal="true" aria-label="Tutor">
@@ -109,26 +107,23 @@ export function QuestTutor({ context, onClose }: { context: TutorContext; onClos
           <MascotAvatar expression="happy" size={36} />
           <div className="flex-1">
             <h2 className="text-[17px] font-extrabold text-ink">Tutor</h2>
-            <p className="text-[12px] text-mute">{context.lesson || 'Your coding tutor'}</p>
+            <p className="text-[12px] text-mute">{context.lesson || 'Ask me anything'}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close tutor" className="text-faint hover:text-mute"><X size={24} strokeWidth={3} /></button>
         </header>
         {!isMax ? <Upsell /> : (
           <>
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
-              {turns.length === 0 && <Prose text="Stuck? Ask me about this step or your code. I will give you a hint first, so you can crack it yourself." className="text-[15px] text-mute" />}
+              {turns.length === 0 && <Prose text="Hi! Ask me anything: this lesson, your code, homework, ideas, or just say hello." className="text-[15px] text-mute" />}
               {turns.map((turn, i) => <Bubble key={i} turn={turn} />)}
               {busy && <p className="flex items-center gap-2 text-[14px] text-mute"><LoaderCircle size={16} className="animate-spin" />Thinking…</p>}
               {error && <p role="alert" className="rounded-xl bg-bad/10 px-3 py-2 text-[14px] text-bad">{TUTOR_ERROR_MESSAGE[error]}</p>}
               <div ref={end} />
             </div>
             <form onSubmit={submit} className="space-y-2 border-t-2 border-line px-4 py-3">
-              {answered && !busy && (
-                <button type="button" onClick={() => void ask(SOLUTION_ASK, true)} className="text-[13px] font-bold text-blue hover:underline">Still stuck? Show me the answer</button>
-              )}
               <div className="flex items-end gap-2">
                 <label className="sr-only" htmlFor="quest-question">Your question</label>
-                <textarea id="quest-question" value={draft} maxLength={QUESTION_MAX} rows={2} placeholder="Why does my code print nothing?"
+                <textarea id="quest-question" value={draft} maxLength={QUESTION_MAX} rows={2} placeholder="Ask me anything"
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) submit(e) }}
                   className="min-h-[48px] flex-1 resize-none rounded-xl border-2 border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-blue" />

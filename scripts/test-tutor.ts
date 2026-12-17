@@ -55,7 +55,6 @@ const body = (over: Record<string, unknown> = {}) => ({
   question: 'Why does my loop never stop?',
   context: { course: 'Python', lesson: 'While loops', step: 'Count down from 5 to 1.', code: 'n = 5\nwhile n > 0:\n    print(n)' },
   history: [],
-  wantSolution: false,
   ...over,
 })
 
@@ -70,7 +69,6 @@ await test('a well-formed request is read and trimmed', () => {
   assert.ok(req)
   assert.equal(req.question, 'Why?')
   assert.equal(req.context.lesson, 'While loops')
-  assert.equal(req.wantSolution, false)
 })
 await test('empty, missing or oversized questions are refused', () => {
   assert.equal(readTutorRequest(body({ question: '   ' })), null)
@@ -95,17 +93,17 @@ await test('history keeps only well-formed turns, the most recent ones', () => {
 })
 
 // ── What Claude is sent ─────────────────────────────────────────────────
-await test('the system prompt asks for beginner answers with hints before solutions', () => {
-  assert.match(TUTOR_SYSTEM, /beginner/i)
-  assert.match(TUTOR_SYSTEM, /hint/i)
+await test('the system prompt makes a general assistant, not a code-only helper', () => {
+  assert.match(TUTOR_SYSTEM, /anything/i)
   assert.match(TUTOR_SYSTEM, /coquest tutor/)
+  assert.doesNotMatch(TUTOR_SYSTEM, /stay on programming|steer back|hint before/i)
   assert.doesNotMatch(TUTOR_SYSTEM, /\$\{/)
 })
 await test('the tutor never names the model or company behind it', () => {
   assert.match(TUTOR_SYSTEM, /Never name an AI model, provider or company/)
   assert.doesNotMatch(TUTOR_SYSTEM, /claude|anthropic|opus/i)
 })
-await test('messages start with the learner, end with the question and carry the lesson and code', () => {
+await test('messages start with the learner and end with the question, the lesson and code as background', () => {
   const req = readTutorRequest(body({ history: [{ role: 'quest', text: 'Hello!' }, { role: 'learner', text: 'Hi' }, { role: 'quest', text: 'Ask away' }] }))
   assert.ok(req)
   const messages = buildTutorMessages(req)
@@ -116,12 +114,12 @@ await test('messages start with the learner, end with the question and carry the
   assert.match(text, /While loops/)
   assert.match(text, /while n > 0/)
   assert.match(text, /Why does my loop never stop\?/)
-  assert.match(text, /hint/i, 'asks for a hint unless the learner wants the solution')
+  assert.doesNotMatch(text, /hint|not the full solution/i, 'no instruction holds the answer back')
 })
-await test('asking for the solution changes the instruction', () => {
-  const req = readTutorRequest(body({ wantSolution: true }))
+await test('a plain greeting with no lesson open is sent as it is', () => {
+  const req = readTutorRequest(body({ question: 'hi', context: undefined }))
   assert.ok(req)
-  assert.match(String(buildTutorMessages(req).at(-1)?.content), /full solution/i)
+  assert.equal(buildTutorMessages(req).at(-1)?.content, 'hi')
 })
 await test('reply text joins text blocks; a refusal or empty reply gives a friendly line', () => {
   assert.equal(replyText(message('Hello')), 'Hello')
@@ -202,7 +200,7 @@ await test('the client posts to /api/tutor with the account and question', async
     return new Response(JSON.stringify({ success: true, data: { answer: 'A hint' }, error: null }), { status: 200 })
   }) as typeof fetch
   const who = { accountId: ACCOUNT_ID, email: 'ada@example.com', token: null }
-  const input = { question: 'Why?', context: { course: 'Python', lesson: 'Loops', step: '', code: '' }, history: [], wantSolution: false }
+  const input = { question: 'Why?', context: { course: 'Python', lesson: 'Loops', step: '', code: '' }, history: [] }
   assert.deepEqual(await askQuest(input, who, f), { ok: true, answer: 'A hint' })
   assert.equal(calls[0].url, '/api/tutor')
   const sent = JSON.parse(String(calls[0].init?.body))
