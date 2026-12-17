@@ -17,6 +17,9 @@ export const PRODUCTS: Readonly<Record<Tier, string>> = {
   pro: 'd0bd0e70-b928-4a47-9dae-f1268969d0ec',
   max: '8edbed96-50e1-4e9e-8218-8ac1e3856870',
 }
+/** CoQuest's Supabase project. Public values: the same ones ship in the site's JavaScript. */
+const PUBLIC_SUPABASE_URL = 'https://jtfvatjujfsjnsoozvug.supabase.co'
+const PUBLIC_SUPABASE_KEY = 'sb_publishable_idGoOKBYZfmLiI8Bxn9EaQ_7TiuXNDY'
 const POLAR_API = 'https://api.polar.sh'
 const SITE = 'https://www.coquest.website'
 const RETURN_HOSTS = /^(www\.)?coquest\.website$|\.vercel\.app$|^localhost$|^127\.0\.0\.1$/
@@ -29,8 +32,8 @@ export const isTier = (value: unknown): value is Tier => value === 'pro' || valu
 
 export const readServerConfig = (env: Record<string, string | undefined> = process.env): ServerConfig => ({
   polarToken: env.POLAR_ACCESS_TOKEN ?? '',
-  supabaseUrl: (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/+$/, ''),
-  supabaseKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '',
+  supabaseUrl: (env.SUPABASE_URL || env.VITE_SUPABASE_URL || PUBLIC_SUPABASE_URL).replace(/\/+$/, ''),
+  supabaseKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || PUBLIC_SUPABASE_KEY,
 })
 
 export const isConfigured = (config: ServerConfig): boolean => Boolean(config.polarToken && config.supabaseUrl && config.supabaseKey)

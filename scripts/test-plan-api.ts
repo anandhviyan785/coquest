@@ -3,7 +3,7 @@
  *   node scripts/test-plan-api.ts
  */
 import assert from 'node:assert/strict'
-import { ORGANIZATION_ID, PRODUCTS, createCheckout, planFor, successUrl, tierOf, verifyAccount } from '../api/_plans.ts'
+import { ORGANIZATION_ID, PRODUCTS, createCheckout, isConfigured, planFor, readServerConfig, successUrl, tierOf, verifyAccount } from '../api/_plans.ts'
 import type { Account, ServerConfig } from '../api/_plans.ts'
 import { allowRequest } from '../api/_http.ts'
 import { GET as planGET } from '../api/plan.ts'
@@ -112,6 +112,14 @@ await test('buyers only ever return to CoQuest', () => {
   assert.equal(successUrl('https://www.coquest.website'), 'https://www.coquest.website/plans?checkout_id={CHECKOUT_ID}')
   assert.equal(successUrl('http://localhost:5173'), 'http://localhost:5173/plans?checkout_id={CHECKOUT_ID}')
   assert.equal(successUrl('https://evil.example'), 'https://www.coquest.website/plans?checkout_id={CHECKOUT_ID}')
+})
+
+await test('only the Polar token has to be set on the server; Supabase falls back to the public project', () => {
+  const config = readServerConfig({})
+  assert.match(config.supabaseUrl, /^https:\/\/[a-z0-9]+\.supabase\.co$/)
+  assert.match(config.supabaseKey, /^sb_publishable_/)
+  assert.equal(isConfigured(config), false)
+  assert.equal(isConfigured(readServerConfig({ POLAR_ACCESS_TOKEN: 'x' })), true)
 })
 
 // ── HTTP handlers ───────────────────────────────────────────────────────
