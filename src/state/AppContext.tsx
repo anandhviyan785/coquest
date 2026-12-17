@@ -14,6 +14,7 @@ import { recordPuzzle, puzzleReward } from '../content/puzzles'
 import type { Puzzle } from '../content/puzzles'
 import { addGems } from '../lib/gamification'
 import { isCloud, supabase } from '../lib/supabase'
+import { TAKEN_MESSAGE, claimUsername } from '../lib/usernames'
 import type { LangId, Loot, RewardClaim, UserState, XpAward } from '../lib/types'
 
 type Status = 'loading' | 'signedOut' | 'ready'
@@ -46,6 +47,8 @@ interface AppValue {
   deleteLocalAccount: () => void
   /** Changes the username, refusing one another account in this browser already uses. */
   rename: (username: string) => void
+  /** Reserves a username for this account on the shared list. Returns why it cannot be used, or null. */
+  claimName: (username: string) => Promise<string | null>
   /** True right after a log-in, until QUEST has greeted the learner and asked for their name. */
   greetPending: boolean
   /** Marks the after-log-in greeting and name question as done. */
@@ -248,6 +251,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signUp = useCallback(async (email: string, password: string, username: string) => {
     if (!supabase) {
       const id = await createAccount(username, email, password)
+      // Usernames are unique across all players, not just this browser.
+      if (await claimUsername(id, username) === 'taken') {
+        deleteAccount(id)
+        throw new Error(TAKEN_MESSAGE)
+      }
       // Progress from before log-in existed carries over when the same username signs up.
       const legacy = legacyProfile()
       const keep = legacy && legacy.username.toLowerCase() === username.trim().toLowerCase()
@@ -299,6 +307,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!isCloud && usernameTaken(username, userId ?? undefined)) throw new Error('Another account in this browser already uses that username.')
     commit({ ...stateRef.current, username })
   }, [commit, userId])
+
+  const claimName = useCallback(async (username: string): Promise<string | null> => {
+    // Cloud accounts are kept unique by the accounts database itself.
+    if (isCloud || !userId) return null
+    return (await claimUsername(userId, username)) === 'taken' ? TAKEN_MESSAGE : null
+  }, [userId])
 
   /**
    * Cloud mode: reports an XP award to the server, which decides the amount, then adopts the server's totals.
@@ -401,6 +415,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     signInWithGoogle,
     deleteLocalAccount,
     rename,
+    claimName,
     greetPending,
     finishGreeting,
     earn,
@@ -411,7 +426,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     claimDailyReward,
     openBonusChest,
     finishPuzzle,
-  }), [claimDailyReward, openBonusChest, finishPuzzle, update, status, userId, state, syncError, toasts, dismissToast, notify, signIn, signUp, signOut, signInWithGoogle, deleteLocalAccount, rename, greetPending, finishGreeting, earn, logTime, patch, resetProgress])
+  }), [claimDailyReward, openBonusChest, finishPuzzle, update, status, userId, state, syncError, toasts, dismissToast, notify, signIn, signUp, signOut, signInWithGoogle, deleteLocalAccount, rename, claimName, greetPending, finishGreeting, earn, logTime, patch, resetProgress])
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

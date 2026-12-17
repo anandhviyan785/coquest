@@ -120,8 +120,8 @@ export function Onboarding() {
 
   const next = () => setIndex((i) => Math.min(i + 1, STEPS.length - 1))
   /** The name step saves the name first, so QUEST can use it on the next screens. */
-  const advance = () => {
-    if (step === 'name' && !nameAnswer.save()) return
+  const advance = async () => {
+    if (step === 'name' && !(await nameAnswer.save())) return
     next()
   }
   const back = () => setIndex((i) => Math.max(i - 1, 0))

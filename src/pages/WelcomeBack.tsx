@@ -35,8 +35,8 @@ export function WelcomeBack() {
   const step: Step = STEPS[index]
   const streak = liveStreak(state)
 
-  const advance = () => {
-    if (step === 'name' && !nameAnswer.save()) return
+  const advance = async () => {
+    if (step === 'name' && !(await nameAnswer.save())) return
     if (step === 'ready') {
       finishGreeting()
       return

@@ -8,6 +8,7 @@ import { useDailyReminder } from './lib/useDailyReminder'
 import { usePageViews } from './lib/usePageViews'
 import { activeTier } from './lib/plans'
 import { usePlanSync } from './lib/usePlanSync'
+import { useUsernameClaim } from './lib/useUsernameClaim'
 import { PlansPopup } from './components/PlansPopup'
 import { usePushSync } from './lib/usePushSync'
 import { Auth } from './pages/Auth'
@@ -64,6 +65,7 @@ export default function App() {
   usePushSync()
   usePageViews()
   usePlanSync()
+  useUsernameClaim()
   const publicPage = pageByPath(pathname)
   usePrivateSeo(isAppPath(pathname) && status !== 'loading', pathname)
 

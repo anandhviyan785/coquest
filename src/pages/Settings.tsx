@@ -23,7 +23,7 @@ function Row({ title, hint, children }: { title: string; hint: string; children:
 }
 
 export function Settings() {
-  const { state, patch, rename, cloud, userId, signOut, deleteLocalAccount, resetProgress, notify, syncError } = useApp()
+  const { state, patch, rename, claimName, cloud, userId, signOut, deleteLocalAccount, resetProgress, notify, syncError } = useApp()
   const [name, setName] = useState(state.username)
   const [nameError, setNameError] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<'reset' | 'leave' | null>(null)
@@ -68,11 +68,16 @@ export function Settings() {
     }
   }
 
-  const saveName = (event: FormEvent) => {
+  const saveName = async (event: FormEvent) => {
     event.preventDefault()
     const next = name.trim()
     if (!USERNAME.test(next)) {
       setNameError('Use 3–20 letters, numbers or underscores.')
+      return
+    }
+    const taken = next === state.username ? null : await claimName(next)
+    if (taken) {
+      setNameError(taken)
       return
     }
     try {
