@@ -6,6 +6,7 @@ import { wasHereBefore } from './lib/remember'
 import { applySeo } from './lib/useSeo'
 import { useDailyReminder } from './lib/useDailyReminder'
 import { usePageViews } from './lib/usePageViews'
+import { activeTier } from './lib/plans'
 import { usePlanSync } from './lib/usePlanSync'
 import { PlansPopup } from './components/PlansPopup'
 import { usePushSync } from './lib/usePushSync'
@@ -76,8 +77,8 @@ export default function App() {
     if (pathname === '/') return wasHereBefore() ? <Auth /> : <Landing />
     return isAppPath(pathname) ? <Auth /> : <NotFound />
   }
-  // New players meet QUEST first; everyone who already has progress skips this.
-  if (!state.onboarded) return <Suspense fallback={<Loading />}><Onboarding /></Suspense>
+  // New players meet QUEST first; everyone who already has progress, or a paid plan, skips this.
+  if (!state.onboarded && !activeTier(state)) return <Suspense fallback={<Loading />}><Onboarding /></Suspense>
   // Every log-in: QUEST says hello, then asks what to call the learner.
   if (greetPending) return <Suspense fallback={<Loading />}><WelcomeBack /></Suspense>
 

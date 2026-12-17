@@ -43,14 +43,26 @@ export function useRefreshPlan(): () => Promise<PlanLookup> {
   }, [userId, update, notify])
 }
 
-/** Opens Polar checkout for this account. `busy` is the plan being opened, if any. */
-export function useStartCheckout(): { start: (tier: PlanTier) => Promise<void>; busy: PlanTier | null } {
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Time for a last save (see `beforeLeave`) to reach browser storage before the page is left for Polar. */
+const SAVE_BEFORE_LEAVING_MS = 300
+
+/**
+ * Opens Polar checkout for this account. `busy` is the plan being opened, if any. `beforeLeave` runs just
+ * before the page is left, so a flow in progress (the welcome flow) can be saved and not repeated on return.
+ */
+export function useStartCheckout(): { start: (tier: PlanTier, beforeLeave?: () => void) => Promise<void>; busy: PlanTier | null } {
   const { userId, notify } = useApp()
   const [busy, setBusy] = useState<PlanTier | null>(null)
-  const start = useCallback(async (tier: PlanTier) => {
+  const start = useCallback(async (tier: PlanTier, beforeLeave?: () => void) => {
     setBusy(tier)
     const result = await requestCheckout(tier, await identityOf(userId))
     if (result.ok) {
+      if (beforeLeave) {
+        beforeLeave()
+        await wait(SAVE_BEFORE_LEAVING_MS)
+      }
       window.location.assign(result.url)
       return
     }
@@ -65,8 +77,6 @@ export type ClaimStatus = { kind: 'idle' } | { kind: 'working' } | { kind: 'done
 const RETRY_MS = 3000
 const MAX_TRIES = 15
 const STILL_PENDING = 'Polar is still confirming your payment. Your plan will switch on by itself in a few minutes.'
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
  * When Polar sends a buyer back to /plans?checkout_id=…, asks the server for the account's plan until the

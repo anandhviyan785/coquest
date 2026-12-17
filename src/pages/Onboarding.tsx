@@ -14,6 +14,7 @@ import { Button, ScreenFooter, cx } from '../components/ui'
 import { COURSES, courseById } from '../content'
 import { GENERAL_BENEFITS, LEVELS, REASONS, WITH_CODE } from '../content/onboarding'
 import { withName } from '../lib/greeting'
+import { activeTier } from '../lib/plans'
 import { requestNotifications, showNotification } from '../lib/notify'
 import { useNameAnswer } from '../lib/useNameAnswer'
 import type { Expression, LangId } from '../lib/types'
@@ -141,10 +142,14 @@ export function Onboarding() {
     setReminderNote(result === 'unsupported' ? 'This browser cannot show notifications.' : 'Notifications are blocked for this site in your browser settings.')
   }
 
-  const finish = () => {
-    const language = answers.language ?? 'python'
+  const language = answers.language ?? 'python'
+  /** Saves the answers and ends the welcome flow, so it is not shown again (also before leaving for checkout). */
+  const saveAnswers = () => {
     finishGreeting()
     patch({ onboarded: true, plansSeen: true, dailyGoal: answers.goal ?? DEFAULT_GOAL, profile: { language, reason: answers.reason, level: answers.level, reminders: answers.reminders } })
+  }
+  const finish = () => {
+    saveAnswers()
     navigate(`/learn/${language}`, { replace: true })
   }
 
@@ -255,7 +260,7 @@ export function Onboarding() {
         return (
           <>
             <Scene layout="row" expression="happy" motion="nod">Learning is free forever. Want extra perks too?</Scene>
-            <div className="mt-6"><PlanComparison onFree={finish} /></div>
+            <div className="mt-6"><PlanComparison current={activeTier(state)} onFree={finish} onCheckout={saveAnswers} /></div>
             <p className="mt-3 text-center text-[13px] text-faint">You can see these plans any time from More, then Plans.</p>
           </>
         )
