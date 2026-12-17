@@ -91,6 +91,8 @@ await test('Polar errors are reported, never read as "no plan"', async () => {
 await test('a token without permission is told apart from other failures', async () => {
   const f = fake({ [`https://polar.test/v1/customers/external/${USER}/state`]: { status: 403, body: { error: 'insufficient_scope' } } })
   await assert.rejects(planFor(ACCOUNT, CONFIG, f), (err: PolarError) => err.isAccess && /insufficient_scope/.test(err.message))
+  assert.equal(new PolarError('checkout', 403, JSON.stringify({ error: 'NotPermitted', detail: 'Organization is under review' })).reason, 'checkout 403: NotPermitted: Organization is under review')
+  assert.equal(new PolarError('checkout', 422, JSON.stringify({ detail: [{ msg: 'bad email' }] })).reason, 'checkout 422: bad email')
   assert.equal(upstreamError(new PolarError('x', 401)), 'polar_access')
   assert.equal(upstreamError(new PolarError('x', 500)), 'upstream')
   assert.equal(upstreamError(new Error('offline')), 'upstream')

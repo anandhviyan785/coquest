@@ -3,7 +3,7 @@
  * Which paid plan the account has: { success: true, data: { tier: 'pro' | 'max' | null } }.
  * A POST so the email never appears in a URL or a log of URLs.
  */
-import { allowRequest, clientIp, fail, ok, readJson, upstreamError } from './_http.ts'
+import { allowRequest, clientIp, fail, ok, readJson, reasonOf, upstreamError } from './_http.ts'
 import { isConfigured, planFor, readServerConfig, resolveAccount } from './_plans.ts'
 
 const hits = new Map<string, number[]>()
@@ -18,6 +18,6 @@ export async function POST(request: Request): Promise<Response> {
     return ok({ tier: await planFor(account, config) })
   } catch (err) {
     console.error('Plan lookup failed', err)
-    return fail(upstreamError(err))
+    return fail(upstreamError(err), reasonOf(err))
   }
 }

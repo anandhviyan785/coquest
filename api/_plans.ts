@@ -77,11 +77,25 @@ const polar = (config: ServerConfig, fetchImpl: Fetch, path: string, init: Reque
 /** A refused or failed Polar request. 401 and 403 mean the access token lacks a permission. */
 export class PolarError extends Error {
   readonly status: number
+  /** Polar's own error name and message (for example "insufficient_scope"), safe to show: no secrets. */
+  readonly reason: string
   constructor(what: string, status: number, detail = '') {
     super(`Polar ${what} returned ${status}${detail ? `: ${detail}` : ''}`)
     this.status = status
+    this.reason = `${what} ${status}: ${polarReasonOf(detail)}`.slice(0, 200)
   }
   get isAccess(): boolean { return this.status === 401 || this.status === 403 }
+}
+
+/** Polar answers errors as { error, detail } (detail is a string or a list of { msg }). */
+const polarReasonOf = (detail: string): string => {
+  try {
+    const body = JSON.parse(detail) as { error?: unknown; detail?: unknown }
+    const msg = Array.isArray(body.detail) ? body.detail.map((d: { msg?: unknown }) => String(d?.msg ?? '')).join('; ') : String(body.detail ?? '')
+    return [body.error, msg].filter(Boolean).join(': ')
+  } catch {
+    return detail.slice(0, 120)
+  }
 }
 
 const detailOf = async (res: Response): Promise<string> => (await res.text().catch(() => '')).slice(0, 300)

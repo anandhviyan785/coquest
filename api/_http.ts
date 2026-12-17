@@ -10,7 +10,9 @@ export const json = (status: number, body: unknown): Response =>
 
 export const ok = (data: unknown): Response => json(200, { success: true, data, error: null })
 
-export const fail = (error: ApiError): Response => json(STATUS[error], { success: false, data: null, error })
+/** `reason` is Polar's own explanation, passed on so a refusal can be diagnosed from the browser. */
+export const fail = (error: ApiError, reason?: string): Response =>
+  json(STATUS[error], { success: false, data: null, error, ...(reason ? { reason } : {}) })
 
 const WINDOW_MS = 60_000
 const MAX_PER_WINDOW = 30
@@ -39,4 +41,10 @@ export const readJson = async (request: Request): Promise<unknown> => {
   } catch {
     return null
   }
+}
+
+/** Polar's explanation of a failure, when it gave one. */
+export const reasonOf = (err: unknown): string | undefined => {
+  const reason = err && typeof err === 'object' ? (err as { reason?: unknown }).reason : undefined
+  return typeof reason === 'string' && reason ? reason : undefined
 }
