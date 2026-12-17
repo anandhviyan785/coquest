@@ -15,7 +15,7 @@ export type TutorReply = { ok: true; answer: string } | { ok: false; reason: Tut
 
 export const TUTOR_ERROR_MESSAGE: Record<TutorError, string> = {
   signed_out: 'Sign in to your coquest account to ask QUEST.',
-  plan_required: 'The QUEST AI tutor is part of coquest Max.',
+  plan_required: 'The QUEST tutor is part of coquest Max.',
   not_configured: 'QUEST is not available yet. Please try again later.',
   rate_limited: 'That is a lot of questions at once. Take a breath and ask again in a minute.',
   invalid: 'QUEST could not read that question. Try a shorter one.',

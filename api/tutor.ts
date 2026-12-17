@@ -1,7 +1,7 @@
 /**
  * POST /api/tutor  { accountId, email, question, context: { course, lesson, step, code }, history, wantSolution }
  * (plus Authorization: Bearer <Supabase token> when accounts are on a server)
- * QUEST AI tutor for CoQuest Max: { success: true, data: { answer } }. Free and Pro get 403 plan_required.
+ * QUEST tutor for CoQuest Max: { success: true, data: { answer } }. Free and Pro get 403 plan_required.
  */
 import Anthropic from '@anthropic-ai/sdk'
 import { handleTutor, readTutorKey } from './_tutor.ts'

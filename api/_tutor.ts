@@ -1,5 +1,5 @@
 /**
- * QUEST AI tutor, a CoQuest Max perk. The learner asks about the lesson or code they are on and Claude
+ * QUEST tutor, a CoQuest Max perk. The learner asks about the lesson or code they are on and Claude
  * answers as QUEST: short, beginner-friendly, hints before full solutions. Claude is only called from
  * here, with the key from the ANTHROPIC_API_KEY environment variable, after the account's plan has been
  * checked with Polar. The leading underscore keeps Vercel from serving this file.

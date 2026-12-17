@@ -79,7 +79,7 @@ function useTutorChat(context: TutorContext) {
   return { turns, busy, error, ask }
 }
 
-/** The QUEST AI tutor panel (a CoQuest Max perk). Free and Pro learners see what Max adds instead. */
+/** The QUEST tutor panel (a CoQuest Max perk). Free and Pro learners see what Max adds instead. */
 export function QuestTutor({ context, onClose }: { context: TutorContext; onClose: () => void }) {
   const { state } = useApp()
   const { turns, busy, error, ask } = useTutorChat(context)
