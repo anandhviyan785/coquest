@@ -52,6 +52,15 @@ const CELL = 'flex min-h-[48px] w-full items-center justify-center rounded-xl bo
 function Buy({ tier, current, checkout, onCheckout }: { tier: PlanTier; current: PlanTier | null; checkout: ReturnType<typeof useStartCheckout>; onCheckout?: () => void }) {
   if (current === tier) return <p className={cx(CELL, 'border-transparent bg-ok/10 text-ok')}>Your plan</p>
   if (!POLAR.live) return <p className={cx(CELL, 'border-line text-faint')}>Coming soon</p>
+  // Polar allows one subscription per buyer: a subscriber changes plan in the portal, not a new checkout.
+  if (current === 'max') return <p className={cx(CELL, 'border-line text-faint')}>Included in Max</p>
+  if (current) {
+    return (
+      <a href={POLAR.portal} target="_blank" rel="noopener noreferrer" className={cx(CELL, 'press border-transparent text-white')} style={{ background: MAX_PURPLE }}>
+        Upgrade in Manage subscription
+      </a>
+    )
+  }
   const opening = checkout.busy === tier
   return (
     <button type="button" onClick={() => void checkout.start(tier, onCheckout)} disabled={checkout.busy !== null}
