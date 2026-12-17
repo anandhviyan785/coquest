@@ -3,7 +3,7 @@
  *   node scripts/test-plan-api.ts
  */
 import assert from 'node:assert/strict'
-import { PRODUCTS, PolarError, createCheckout, isConfigured, planFor, readLocalAccount, readServerConfig, resolveAccount, successUrl, tierOf, verifyAccount } from '../api/_plans.ts'
+import { CHECKOUT_LINKS, PRODUCTS, PolarError, linkCheckout, createCheckout, isConfigured, planFor, readLocalAccount, readServerConfig, resolveAccount, successUrl, tierOf, verifyAccount } from '../api/_plans.ts'
 import type { Account, ServerConfig } from '../api/_plans.ts'
 import { allowRequest, upstreamError } from '../api/_http.ts'
 import { POST as planPOST } from '../api/plan.ts'
@@ -146,6 +146,13 @@ await test('without an account server the local account is used; with one, only 
   assert.deepEqual(await resolveAccount(null, { accountId: USER, email: 'ada@example.com' }, LOCAL, f), ACCOUNT)
   assert.equal(calls.length, 0)
   assert.equal(await resolveAccount(`Bearer ${JWT}`, { accountId: USER, email: 'ada@example.com' }, CONFIG, f), null, 'a body cannot stand in for a rejected session')
+})
+
+await test('the checkout link fallback fills in the account email', () => {
+  const url = new URL(linkCheckout(ACCOUNT, 'pro'))
+  assert.equal(`${url.origin}${url.pathname}`, CHECKOUT_LINKS.pro)
+  assert.equal(url.searchParams.get('customer_email'), 'ada@example.com')
+  assert.equal(new URL(linkCheckout({ id: USER, email: null }, 'max')).search, '')
 })
 
 // ── HTTP handlers ───────────────────────────────────────────────────────

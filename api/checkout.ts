@@ -3,7 +3,7 @@
  * Creates a Polar checkout tied to the account: { success: true, data: { url } }.
  */
 import { allowRequest, clientIp, fail, ok, readJson, reasonOf, upstreamError } from './_http.ts'
-import { createCheckout, isConfigured, isTier, readServerConfig, resolveAccount } from './_plans.ts'
+import { PolarError, createCheckout, isConfigured, isTier, linkCheckout, readServerConfig, resolveAccount } from './_plans.ts'
 
 const hits = new Map<string, number[]>()
 
@@ -17,7 +17,13 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const account = await resolveAccount(request.headers.get('authorization'), body, config)
     if (!account) return fail('unauthorized')
-    return ok({ url: await createCheckout(account, tier, new URL(request.url).origin, config) })
+    try {
+      return ok({ url: await createCheckout(account, tier, new URL(request.url).origin, config) })
+    } catch (err) {
+      if (!(err instanceof PolarError && err.isAccess)) throw err
+      console.warn('Polar refused to create a checkout; using the checkout link instead', err.reason)
+      return ok({ url: linkCheckout(account, tier) })
+    }
   } catch (err) {
     console.error('Checkout failed', { tier, err })
     return fail(upstreamError(err), reasonOf(err))

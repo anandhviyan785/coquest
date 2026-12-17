@@ -18,6 +18,11 @@ export const PRODUCTS: Readonly<Record<Tier, string>> = {
   pro: 'd0bd0e70-b928-4a47-9dae-f1268969d0ec',
   max: '8edbed96-50e1-4e9e-8218-8ac1e3856870',
 }
+/** Each product's public checkout link, used when the access token may not create checkouts itself. */
+export const CHECKOUT_LINKS: Readonly<Record<Tier, string>> = {
+  pro: 'https://buy.polar.sh/polar_cl_TfJKslyWVWGIQdhecw9CDav0y9VkrK3QNL7Po2Zk9KX',
+  max: 'https://buy.polar.sh/polar_cl_5ZVcv7GSgCZOlBTt0U1YvTCUyBfMSpD1I2oEy4BG1Ir',
+}
 const POLAR_API = 'https://api.polar.sh'
 const SITE = 'https://www.coquest.website'
 const RETURN_HOSTS = /^(www\.)?coquest\.website$|\.vercel\.app$|^localhost$|^127\.0\.0\.1$/
@@ -159,4 +164,14 @@ export async function createCheckout(account: Account, tier: Tier, origin: strin
   const { url } = (await res.json()) as { url?: unknown }
   if (typeof url !== 'string' || !url.startsWith('https://')) throw new Error('Polar checkout had no URL')
   return url
+}
+
+/**
+ * The product's checkout link with the account's email filled in. The plan is then found by that email.
+ * Used when Polar refuses to create a checkout (the token lacks checkouts:write).
+ */
+export const linkCheckout = (account: Account, tier: Tier): string => {
+  const url = new URL(CHECKOUT_LINKS[tier])
+  if (account.email) url.searchParams.set('customer_email', account.email)
+  return url.toString()
 }
