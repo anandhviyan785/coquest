@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { Analytics } from '@vercel/analytics/react'
 import App from './App'
 import './index.css'
+import './styles/effects.css'
 import { initTheme } from './lib/theme'
 import { AppProvider } from './state/AppContext'
 

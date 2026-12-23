@@ -6,11 +6,29 @@ import { TUTOR_ERROR_MESSAGE, askQuest } from '../lib/tutorApi'
 import type { TutorContext, TutorError, TutorTurn } from '../lib/tutorApi'
 import { identityOf } from '../lib/useAccountPlan'
 import { useApp } from '../state/AppContext'
-import { MascotAvatar } from './Mascot'
+import { Mascot, MascotAvatar } from './Mascot'
 import { Button, Code, LinkButton, Prose } from './ui'
 
 const QUESTION_MAX = 1000
 const FENCE = /```[^\n]*\n([\s\S]*?)```/g
+
+/** Ready-made first questions, so an empty chat is one tap from an answer. */
+const STARTERS = ['Explain loops like I am ten', 'Quiz me on what I know', 'What should I build first?', 'Why does my code give an error?']
+const LESSON_STARTERS = ['Explain this step again', 'Give me a small hint', 'Show me another example']
+
+function Starters({ inLesson, onAsk }: { inLesson: boolean; onAsk: (question: string) => void }) {
+  return (
+    <div className="flex min-h-full flex-col items-center justify-center gap-4 py-2 text-center">
+      <Mascot expression="happy" motion="wave" size={110} />
+      <p className="text-[17px] font-bold text-ink">Hi! What shall we work out together?</p>
+      <div className="flex w-full max-w-[420px] flex-col gap-2.5">
+        {(inLesson ? LESSON_STARTERS : STARTERS).map((question, i) => (
+          <button key={question} type="button" onClick={() => onAsk(question)} className="card-land rounded-2xl border-2 border-b-4 border-line bg-card px-4 py-3 text-left text-[15px] font-bold text-blue hover:bg-surface active:translate-y-0.5 active:border-b-2" style={{ animationDelay: `${i * 80}ms` }}>{question}</button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 /** The tutor's answer: code fences as code blocks, the rest as paragraphs. React escapes all of it. */
 function Answer({ text }: { text: string }) {
@@ -98,7 +116,7 @@ export function TutorChat({ context }: { context: TutorContext }) {
   return (
     <>
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
-        {turns.length === 0 && <Prose text={`Hi! Ask me anything: ${context.lesson ? 'this lesson, your code' : 'code, lessons'}, homework, ideas, or just say hello.`} className="text-[15px] text-mute" />}
+        {turns.length === 0 && <Starters inLesson={Boolean(context.lesson)} onAsk={(question) => void ask(question)} />}
         {turns.map((turn, i) => <Bubble key={i} turn={turn} />)}
         {busy && <p className="flex items-center gap-2 text-[14px] text-mute"><LoaderCircle size={16} className="animate-spin" />Thinking…</p>}
         {error && <p role="alert" className="rounded-xl bg-bad/10 px-3 py-2 text-[14px] text-bad">{TUTOR_ERROR_MESSAGE[error]}</p>}

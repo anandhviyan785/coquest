@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { GoalPicker } from '../components/GoalPicker'
 import { Button, Modal, PageHeader, Panel, cx } from '../components/ui'
 import { ThemePicker } from '../components/ThemePicker'
+import { haptic, hapticsOn, setHaptics } from '../lib/haptics'
 import { notificationPermission, requestNotifications, showNotification } from '../lib/notify'
 import type { Permission } from '../lib/notify'
 import { fetchReminderPref, setReminderPref, signedInEmail } from '../lib/repo'
@@ -26,6 +27,7 @@ export function Settings() {
   const { state, patch, rename, claimName, cloud, userId, signOut, deleteLocalAccount, resetProgress, notify, syncError } = useApp()
   const [name, setName] = useState(state.username)
   const [nameError, setNameError] = useState<string | null>(null)
+  const [vibration, setVibration] = useState(hapticsOn)
   const [confirm, setConfirm] = useState<'reset' | 'leave' | null>(null)
   const [reminders, setReminders] = useState<boolean | null>(null)
   const [email, setEmail] = useState<string | null>(null)
@@ -108,6 +110,12 @@ export function Settings() {
     }
   }
 
+  const toggleVibration = () => {
+    setHaptics(!vibration)
+    setVibration(!vibration)
+    if (!vibration) haptic('good')
+  }
+
   return (
     <div className="max-w-3xl">
       <PageHeader title="Settings" />
@@ -157,6 +165,11 @@ export function Settings() {
           ) : (
             <span className="rounded-md border-2 border-line px-2.5 py-1 text-xs font-semibold text-mute">Not available</span>
           )}
+        </Row>
+        <Row title="Vibration" hint="Small taps and buzzes when you press buttons and answer questions, on phones that support it.">
+          <button role="switch" aria-checked={vibration} aria-label="Vibration" onClick={toggleVibration} className={cx('relative h-8 w-14 shrink-0 rounded-full transition-colors', vibration ? 'bg-blue' : 'bg-line')}>
+            <span className={cx('absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-[left]', vibration ? 'left-7' : 'left-1')} />
+          </button>
         </Row>
         <Row title="Appearance" hint="Light, dark, or follow your device.">
           <ThemePicker />

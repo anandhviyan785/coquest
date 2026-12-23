@@ -31,7 +31,7 @@ export function TeachStep({ text, fresh, count, onNext }: { text: string; fresh:
           <div className="flex flex-col items-center gap-2 sm:flex-row sm:items-end sm:gap-3">
             {/* Keyed by the text so QUEST "says" each new bite: mouth moves and head bobs, then settles. */}
             <Mascot key={text} expression={FACES[count % FACES.length]} size={150} float motion="talk" className="shrink-0" />
-            <div key={text} className="animate-pop relative w-full rounded-3xl border-2 border-line bg-card px-6 py-5 shadow-sm sm:mb-4 sm:rounded-bl-sm">
+            <div key={`say-${text}`} className="animate-pop relative w-full rounded-3xl border-2 border-line bg-card px-6 py-5 shadow-sm sm:mb-4 sm:rounded-bl-sm">
               {fresh && <p className="label mb-2 inline-block rounded-lg bg-blue-soft px-2.5 py-1 text-[12px] text-blue">New idea</p>}
               <Prose text={text} className="text-[20px] leading-relaxed sm:text-[18px]" />
             </div>

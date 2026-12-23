@@ -3,7 +3,7 @@
  *   node scripts/test-usernames.ts
  */
 import assert from 'node:assert/strict'
-import { claimUsername, freeVariant, usernameVariants } from '../src/lib/usernames.ts'
+import { claimUsername, freeVariant, starterUsername, usernameVariants } from '../src/lib/usernames.ts'
 
 const CONFIG = { url: 'https://sb.test', key: 'sb_publishable_test' }
 const ACCOUNT = 'acc-11111111'
@@ -54,6 +54,10 @@ await test('the first free variant is claimed, or null when none can be checked'
   }) as typeof fetch
   assert.equal(await freeVariant(ACCOUNT, 'ada', CONFIG, fake), 'ada4')
   assert.equal(await freeVariant(ACCOUNT, 'ada', {}, fake), null)
+})
+
+await test('a new account starts with a valid, neutral name', async () => {
+  for (let i = 0; i < 50; i += 1) assert.match(starterUsername(), /^explorer_\d{6}$/)
 })
 
 console.log(`usernames: ${passed} tests passed`)

@@ -7,6 +7,7 @@ import { applySeo } from './lib/useSeo'
 import { useDailyReminder } from './lib/useDailyReminder'
 import { usePageViews } from './lib/usePageViews'
 import { activeTier } from './lib/plans'
+import { useTapHaptics } from './lib/useTapHaptics'
 import { usePlanSync } from './lib/usePlanSync'
 import { useUsernameClaim } from './lib/useUsernameClaim'
 import { PlansPopup } from './components/PlansPopup'
@@ -62,6 +63,7 @@ function usePrivateSeo(active: boolean, path: string): void {
 export default function App() {
   const { status, state, greetPending } = useApp()
   const { pathname } = useLocation()
+  useTapHaptics()
   useDailyReminder()
   usePushSync()
   usePageViews()

@@ -16,6 +16,7 @@
     "test:streak": "node scripts/test-streak-share.ts",
     "test:badges": "node scripts/test-badges.ts",
     "test:remember": "node scripts/test-remember.ts",
+    "test:effects": "node scripts/test-effects.ts",
     "test:lessons": "node scripts/test-lesson-flow.ts",
     "test:reminder-copy": "node scripts/test-reminder-copy.ts",
     "test:push": "node scripts/test-push.ts",

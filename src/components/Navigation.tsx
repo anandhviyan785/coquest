@@ -6,10 +6,12 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { dayKey } from '../lib/dates'
 import { POLAR } from '../lib/plans'
 import { canClaimDaily } from '../lib/rewards'
+import { isWinterSeason } from '../lib/season'
 import { useApp } from '../state/AppContext'
 import { Avatar } from './Avatar'
 import { LeagueIcon, LearnIcon, MoreIcon, PlansIcon, PracticeIcon, RewardsIcon, TutorIcon } from './icons'
 import { cx } from './ui'
+import { SnowDrift } from './Winter'
 import { Wordmark } from './Wordmark'
 
 interface NavItem { to: string; label: string; icon: (props: { size?: number }) => ReactNode; match: string[] }
@@ -153,13 +155,14 @@ export function TabBar() {
   const more = useMoreMenu()
   return (
     <nav className="bottom-tabs fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
+      {isWinterSeason() && <SnowDrift />}
       <ul className="mx-auto flex h-16 max-w-xl items-center justify-around px-1.5">
         {NAV.map(({ to, label, icon: Icon, match }) => {
           const on = isActive(match, pathname)
           return (
             <li key={to} className="flex min-w-0 flex-1 justify-center">
               <Link to={to} aria-label={label} title={label} aria-current={on ? 'page' : undefined} className={tabClass(on)}>
-                <Icon size={30} />
+                <span key={String(on)} className={on ? 'tab-hop' : undefined}><Icon size={30} /></span>
                 {to === '/rewards' && waiting && <Dot className="right-1 top-1" />}
               </Link>
             </li>

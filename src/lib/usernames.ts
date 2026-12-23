@@ -38,6 +38,14 @@ export async function claimUsername(accountId: string, name: string, config: Reg
   }
 }
 
+const STARTER_DIGITS = 6
+
+/** A placeholder name for a new account, such as "explorer_482913". It never comes from the email, because names are public. */
+export const starterUsername = (): string => {
+  const [n] = crypto.getRandomValues(new Uint32Array(1))
+  return `explorer_${String(n % 10 ** STARTER_DIGITS).padStart(STARTER_DIGITS, '0')}`
+}
+
 /** "ada" → "ada2", "ada3", …, cut so each stays within the 20-character limit. */
 export const usernameVariants = (name: string): string[] =>
   Array.from({ length: MAX_VARIANTS }, (_, i) => {

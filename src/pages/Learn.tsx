@@ -2,15 +2,18 @@ import { Check, Lock, Skull, Star } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { CompactShortcuts, FeatureTiles, SaverNotice } from '../components/HomeShortcuts'
+import { CURRENT_STEP_ID, JumpToStep } from '../components/JumpToStep'
 import { LanguagePicker } from '../components/LanguagePicker'
 import { Mascot } from '../components/Mascot'
 import { QuestCheer } from '../components/QuestCheer'
+import { SnowCap, Snowfall } from '../components/Winter'
 import { LinkButton, cx } from '../components/ui'
 import { COURSES, courseById, courseFor, findBoss, findLesson, isUnlocked, nextStep, stepPath } from '../content'
 import { perksOf } from '../lib/plans'
 import { XP } from '../lib/gamification'
 import { COMPILER_HELP, compilerConfigured, needsCompiler } from '../lib/runner'
 import type { Course, LangId, Unit } from '../lib/types'
+import { isWinterSeason } from '../lib/season'
 import { useApp } from '../state/AppContext'
 
 const NODE_GAP = 92
@@ -86,6 +89,17 @@ function NodePopover({ node, color, onClose }: { node: PathNode; color: { fill: 
   )
 }
 
+/** The ring round the next step, filled by how much of the unit is done. */
+function StepRing({ done, total, color }: { done: number; total: number; color: string }) {
+  const oval = { cx: 50, cy: 47, rx: 46, ry: 43, fill: 'none', strokeWidth: 7, pathLength: 100 }
+  return (
+    <svg className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" width="100" height="94" viewBox="0 0 100 94" aria-hidden="true">
+      <ellipse {...oval} stroke="var(--color-line)" />
+      <ellipse {...oval} stroke={color} strokeLinecap="round" strokeDasharray={`${Math.max(6, (done / total) * 100)} 100`} transform="rotate(-90 50 47)" />
+    </svg>
+  )
+}
+
 function UnitSection({ course, unit, index, nodes, selected, onSelect }: { course: Course; unit: Unit; index: number; nodes: PathNode[]; selected: string | null; onSelect: (id: string | null) => void }) {
   const color = UNIT_COLORS[index % UNIT_COLORS.length]
   const done = nodes.filter((n) => n.state === 'done').length
@@ -95,6 +109,7 @@ function UnitSection({ course, unit, index, nodes, selected, onSelect }: { cours
 
   return (
     <section aria-label={unit.title} className="mb-10">
+      <div className="relative">
       <header className="glow-blue overflow-hidden rounded-[22px] border-b-4 px-5 py-4 text-white" style={{ background: `linear-gradient(135deg, ${color.fill}, ${color.to})`, borderColor: color.edge }}>
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
@@ -107,25 +122,27 @@ function UnitSection({ course, unit, index, nodes, selected, onSelect }: { cours
           <div className="h-full rounded-full bg-white transition-[width] duration-700 ease-out" style={{ width: `${nodes.length ? (done / nodes.length) * 100 : 0}%` }} />
         </div>
       </header>
+      {isWinterSeason() && <SnowCap />}
+      </div>
 
-      <div className="relative mx-auto mt-8" style={{ height: nodes.length * NODE_GAP + 16 }}>
+      <div className="relative mx-auto mt-14" style={{ height: nodes.length * NODE_GAP + 16 }}>
         {nodes.map((node, i) => {
           const isOpen = selected === node.id
           const coloured = node.state !== 'locked'
           return (
-            <div key={node.id} className="absolute left-1/2" style={{ top: i * NODE_GAP, transform: `translateX(calc(-50% + ${node.dx}px))`, zIndex: isOpen ? 20 : 1 }}>
+            <div key={node.id} id={node.state === 'current' ? CURRENT_STEP_ID : undefined} className="absolute left-1/2" style={{ top: i * NODE_GAP, transform: `translateX(calc(-50% + ${node.dx}px))`, zIndex: isOpen ? 20 : 1 }}>
               {node.state === 'current' && (
                 <span className="label animate-bob pointer-events-none absolute -top-11 left-1/2 z-10 -translate-x-1/2 rounded-xl border-2 border-line bg-card px-3 py-2 text-[13px]" style={{ color: color.fill }}>
                   Start
                   <span className="absolute -bottom-[7px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-line bg-card" />
                 </span>
               )}
+              {node.state === 'current' && <StepRing done={done} total={nodes.length} color={color.fill} />}
               <button
                 onClick={() => onSelect(isOpen ? null : node.id)}
                 aria-label={`${node.title}${node.state === 'locked' ? ' (locked)' : node.state === 'done' ? ' (completed)' : ''}`}
                 aria-expanded={isOpen}
-               
-                className={cx('relative flex items-center justify-center rounded-[50%] transition-transform hover:scale-105 active:translate-y-2', node.state === 'current' && 'outline outline-[6px] outline-offset-[6px] outline-blue-line')}
+                className={cx('relative flex items-center justify-center rounded-[50%] transition-transform hover:scale-105 active:translate-y-2')}
                 style={{ width: NODE_W, height: NODE_H, background: coloured ? `linear-gradient(160deg, ${color.to}, ${color.fill})` : 'var(--color-line)', boxShadow: coloured ? `0 8px 0 ${color.edge}, 0 14px 24px -10px ${color.fill}` : '0 8px 0 #c3cfe3', color: coloured ? '#fff' : '#A3B1C9' }}
               >
                 {node.state === 'locked' ? (node.boss ? <Skull size={30} strokeWidth={2.4} /> : <Lock size={26} strokeWidth={3} />) : node.boss ? <Skull size={32} strokeWidth={2.4} /> : node.state === 'done' ? <Check size={32} strokeWidth={4} /> : <Star size={30} fill="currentColor" />}
@@ -177,6 +194,7 @@ export function Learn() {
 
   return (
     <div>
+      {isWinterSeason() && <Snowfall />}
       <CompactShortcuts course={course} onOpenLanguages={() => setPicking(true)} />
       <FeatureTiles course={course} />
       <SaverNotice />
@@ -190,6 +208,8 @@ export function Learn() {
       {units.map(({ unit, nodes }, i) => (
         <UnitSection key={unit.id} course={course} unit={unit} index={i} nodes={nodes} selected={selected} onSelect={setSelected} />
       ))}
+
+      <JumpToStep step={current} />
 
       <LanguagePicker open={picking} current={course.id} onPick={pickLanguage} onClose={() => setPicking(false)} />
 

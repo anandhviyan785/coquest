@@ -2,7 +2,7 @@ import { hydrate } from './repo'
 import type { UserState } from './types'
 
 /**
- * Accounts for local mode (no Supabase project). Each account has a username and a password,
+ * Accounts for local mode (no Supabase project). Each account has an email and a password,
  * stored in this browser only. Passwords are never stored: only a salted PBKDF2-SHA256 hash.
  * This keeps profiles apart and stops someone at the same browser walking straight in; it is
  * not a substitute for server-side accounts, which cloud mode provides.
@@ -17,7 +17,7 @@ const stateKey = (id: string) => `pyquest:v1:state:${id}`
 
 const ITERATIONS = 210_000
 export const MIN_PASSWORD = 8
-const LOGIN_ERROR = 'That email, username or password is not right.'
+const LOGIN_ERROR = 'That email or password is not right.'
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const isEmail = (text: string): boolean => EMAIL.test(text.trim())
@@ -145,7 +145,7 @@ export const googleAccount = (profile: { sub: string; email: string; name: strin
   return { id: account.id, username: account.username, created: true }
 }
 
-/** Returns the account id when the email or username and the password match. */
+/** Returns the account id when the email and password match. A username still works, for old accounts made without an email. */
 export const verifyLogin = async (login: string, password: string): Promise<string> => {
   const account = accounts().find((a) => sameName(a.username, login) || (a.email !== undefined && sameName(a.email, login)))
   // Hash even when the user does not exist, so both failures take the same time.

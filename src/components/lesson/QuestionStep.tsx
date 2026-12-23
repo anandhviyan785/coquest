@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Question } from '../../lib/types'
 import { Confetti } from '../Confetti'
+import { AnswerSparks } from './AnswerSparks'
 import { Mascot } from '../Mascot'
 import type { Motion } from '../Mascot'
 import { Button, Code, ScreenFooter, cx } from '../ui'
@@ -35,12 +36,15 @@ function ChoiceOptions({ question, picked, ruledOut, verdict, onPick }: { questi
             disabled={done || out}
             onClick={() => onPick(i)}
             className={cx(
-              'flex min-h-[60px] items-center gap-4 rounded-xl border-2 border-b-4 px-4 py-3 text-left transition-colors enabled:active:translate-y-0.5 enabled:active:border-b-2',
+              isAnswer && verdict === 'right' && 'answer-right z-10',
+              selected && (verdict === 'retry' || verdict === 'wrong') && 'answer-wrong',
+              'relative flex min-h-[60px] items-center gap-4 rounded-xl border-2 border-b-4 px-4 py-3 text-left transition-colors enabled:active:translate-y-0.5 enabled:active:border-b-2',
               isAnswer ? 'border-green bg-green-soft text-ok' : out ? 'border-bad/40 bg-bad-soft/40 text-faint line-through' : selected ? 'border-blue-line bg-blue-soft text-blue' : 'border-line bg-card text-body enabled:hover:bg-surface',
             )}
           >
             <span className={cx('tnum flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 text-[15px] font-bold', isAnswer ? 'border-green' : selected ? 'border-blue-line' : 'border-line text-faint')}>{i + 1}</span>
             <span className="whitespace-pre-wrap font-mono text-[15px] font-semibold">{option}</span>
+            {isAnswer && verdict === 'right' && <AnswerSparks />}
           </button>
         )
       })}
@@ -111,9 +115,9 @@ export function QuestionStep({ question, review, praise, nudge, combo, onAnswere
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
         <div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-8">
-          {review && <p className="label mb-3 inline-block rounded-lg bg-purple/15 px-2.5 py-1 text-[12px] text-purple-dark">Let's try this one again</p>}
+          {review && <p className="label animate-spring mb-3 self-start rounded-lg bg-purple/15 px-2.5 py-1 text-[12px] text-purple-dark">Previous mistake</p>}
           <div className="flex items-end gap-3">
             <Mascot key={verdict ?? 'ask'} expression={face} motion={motion} size={96} className="shrink-0" />
             <h1 className="relative mb-3 rounded-2xl border-2 border-line px-4 py-3 text-[19px] font-bold leading-snug text-ink">{question.prompt}</h1>
@@ -136,7 +140,7 @@ export function QuestionStep({ question, review, praise, nudge, combo, onAnswere
                 spellCheck={false}
                 autoCapitalize="off"
                 size={Math.max(6, typed.length + 1)}
-                className={cx('mx-0.5 rounded-lg border-2 bg-card px-2 py-0.5 text-center font-mono font-bold outline-none', verdict === 'right' ? 'border-green text-ok' : verdict ? 'border-bad text-bad-dark' : 'border-blue-line text-blue')}
+                className={cx(verdict === 'right' ? 'answer-right inline-block' : verdict && 'answer-wrong', 'mx-0.5 rounded-lg border-2 bg-card px-2 py-0.5 text-center font-mono font-bold outline-none', verdict === 'right' ? 'border-green text-ok' : verdict ? 'border-bad text-bad-dark' : 'border-blue-line text-blue')}
               />
               {after}
             </pre>

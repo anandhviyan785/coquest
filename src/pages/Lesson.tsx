@@ -1,14 +1,17 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { BoltIcon, GemIcon } from '../components/icons'
 import { Toasts, useRewardToasts } from '../components/Layout'
-import { Mascot } from '../components/Mascot'
 import { AskQuestButton, QuestTutor } from '../components/QuestTutor'
 import { StreakCelebration } from '../components/StreakCelebration'
 import { Button, LinkButton, ScreenFooter as LessonFooter } from '../components/ui'
 import { ExampleStep, PredictStep } from '../components/lesson/PredictStep'
+import { ComboBurst } from '../components/lesson/ComboBurst'
 import { LessonIntro } from '../components/lesson/LessonIntro'
+import { LessonProgress } from '../components/lesson/LessonProgress'
+import { GoalScreen, ResultsScreen } from '../components/lesson/LessonResults'
+import type { LessonSummary } from '../components/lesson/LessonResults'
+import { MistakesIntro } from '../components/lesson/MistakesIntro'
 import { PlayStep } from '../components/lesson/PlayStep'
 import { QuestionStep } from '../components/lesson/QuestionStep'
 import type { Verdict } from '../components/lesson/QuestionStep'
@@ -17,9 +20,11 @@ import { Workbench } from '../components/Workbench'
 import type { CheckSummary } from '../components/Workbench'
 import { findLesson, isEarlyAccessStep, isUnlocked, nextStep, stepPath, stepTitle } from '../content'
 import { perksOf } from '../lib/plans'
-import { XP, gemsForXp, liveStreak } from '../lib/gamification'
+import { XP, liveStreak } from '../lib/gamification'
 import { lastStreakCelebration, markStreakCelebrated, shouldCelebrateStreak } from '../lib/streakShare'
 import { withName } from '../lib/greeting'
+import { haptic } from '../lib/haptics'
+import { isBigCombo, readCombo, saveCombo } from '../lib/combo'
 import { buildFlow, comboMessage, nudgeFor, praiseFor, withReview } from '../lib/lessonFlow'
 import type { FlowStep } from '../lib/lessonFlow'
 import { canExecute, compilerConfigured, needsCompiler } from '../lib/runner'
@@ -50,6 +55,15 @@ interface Tally { correct: number; attempts: number }
 /** First-try answers in a row, for combo cheers; `count` numbers every answer so feedback varies. */
 interface Streak { run: number; count: number }
 
+/** After the last step: the results, then today's goal, then (once a day) the streak. */
+type Ending = 'results' | 'goal' | 'streak'
+
+/** True when `index` is the first of the missed questions coming back. */
+const startsReview = (flow: FlowStep[], index: number): boolean => {
+  const isReview = (s: FlowStep | undefined) => s?.kind === 'question' && s.review
+  return isReview(flow[index]) && !isReview(flow[index - 1])
+}
+
 export function LessonPage() {
   const { lessonId = '' } = useParams()
   const navigate = useNavigate()
@@ -60,10 +74,12 @@ export function LessonPage() {
   const [step, setStep] = useState(0)
   const [tally, setTally] = useState<Tally>({ correct: 0, attempts: 0 })
   const [flow, setFlow] = useState<FlowStep[]>(() => (ref ? flowFor(ref) : []))
-  const [streak, setStreak] = useState<Streak>({ run: 0, count: 0 })
+  const [streak, setStreak] = useState<Streak>(() => ({ run: readCombo(), count: 0 }))
+  const [burst, setBurst] = useState<number | null>(null)
+  const [reviewReady, setReviewReady] = useState(false)
   const [solved, setSolved] = useState(false)
-  const [summary, setSummary] = useState<{ xp: number; accuracy: number; perfect: boolean; first: boolean; lastCelebrated: string | null } | null>(null)
-  const [celebrating, setCelebrating] = useState(false)
+  const [summary, setSummary] = useState<LessonSummary | null>(null)
+  const [ending, setEnding] = useState<Ending>('results')
   const [tutorOpen, setTutorOpen] = useState(false)
   const [exerciseCode, setExerciseCode] = useState(() => ref?.lesson.exercise.starter ?? '')
   const startedAt = useRef(0)
@@ -76,10 +92,12 @@ export function LessonPage() {
     setStep(0)
     setTally({ correct: 0, attempts: 0 })
     setFlow(ref ? flowFor(ref) : [])
-    setStreak({ run: 0, count: 0 })
+    setStreak({ run: readCombo(), count: 0 })
+    setBurst(null)
+    setReviewReady(false)
     setSolved(false)
     setSummary(null)
-    setCelebrating(false)
+    setEnding('results')
     setTutorOpen(false)
     setExerciseCode(ref?.lesson.exercise.starter ?? '')
     const lang = ref?.course.id
@@ -100,13 +118,18 @@ export function LessonPage() {
   const record = (verdict: Verdict) => {
     const correct = verdict === 'right'
     setTally((t) => ({ correct: t.correct + (correct ? 1 : 0), attempts: t.attempts + 1 }))
-    setStreak((s) => ({ run: correct ? s.run + 1 : 0, count: s.count + 1 }))
+    const run = correct ? streak.run + 1 : 0
+    setStreak({ run, count: streak.count + 1 })
+    saveCombo(run)
+    if (isBigCombo(run)) setBurst(run)
+    haptic(isBigCombo(run) ? 'big' : correct ? 'good' : 'bad')
     if (verdict === 'wrong') setFlow((f) => withReview(f, step - 1))
   }
 
   const onCheck = (check: CheckSummary) => {
     const next = { correct: tally.correct + (check.passed ? 1 : 0), attempts: tally.attempts + 1 }
     setTally(next)
+    haptic(check.passed ? 'good' : 'bad')
     if (!check.passed || solved) return
     setSolved(true)
     credited.current = true
@@ -129,14 +152,15 @@ export function LessonPage() {
       }),
     )
     reward(result)
-    setSummary({ xp: result.xp, accuracy, perfect, first, lastCelebrated })
+    setSummary({ xp: result.xp, accuracy, perfect, first, seconds, lastCelebrated })
   }
 
   const upNext = nextStep(course, { ...state.lessons, [lesson.id]: true })
   const finished = step === totalSteps
+  const atReview = startsReview(flow, step - 1) && !reviewReady
   const goOn = () => navigate(upNext ? stepPath(upNext) : `/learn/${course.id}`)
 
-  if (finished && summary && celebrating) {
+  if (finished && summary && ending === 'streak') {
     return (
       <div className="h-full">
         <StreakCelebration streak={liveStreak(state)} username={state.username} onContinue={goOn} />
@@ -146,15 +170,11 @@ export function LessonPage() {
   }
 
   return (
-    <div className="flex h-full flex-col bg-card">
+    <div className="flex h-full flex-col overflow-hidden bg-card">
       {!finished && (
         <header className="mx-auto flex w-full max-w-[1008px] shrink-0 items-center gap-4 px-4 pb-2 pt-6">
           <Link to={`/learn/${course.id}`} aria-label="Leave lesson" className="text-faint hover:text-mute"><X size={26} strokeWidth={3} /></Link>
-          <div className="h-4 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={step} aria-valuemin={0} aria-valuemax={totalSteps}>
-            <div className="relative h-full rounded-full bg-gold transition-[width] duration-500" style={{ width: `${Math.max(4, (step / totalSteps) * 100)}%` }}>
-              <span className="absolute inset-x-2 top-[22%] h-[22%] rounded-full bg-white/30" />
-            </div>
-          </div>
+          <LessonProgress step={step} total={totalSteps} combo={streak.run} hits={tally.correct} />
           <AskQuestButton onClick={() => setTutorOpen(true)} />
         </header>
       )}
@@ -175,7 +195,8 @@ export function LessonPage() {
       {current?.kind === 'predict' && <PredictStep key={step} code={lesson.example.code} output={lesson.example.output ?? ''} onNext={next} />}
       {current?.kind === 'play' && <PlayStep key={step} lang={course.id} code={lesson.example.code} onNext={next} />}
       {current?.kind === 'example' && <ExampleStep key={step} code={lesson.example.code} output={lesson.example.output} onNext={next} />}
-      {current?.kind === 'question' && (
+      {atReview && <MistakesIntro count={flow.filter((s) => s.kind === 'question' && s.review).length} onNext={() => setReviewReady(true)} />}
+      {current?.kind === 'question' && !atReview && (
         <QuestionStep
           key={step}
           question={current.question}
@@ -205,35 +226,27 @@ export function LessonPage() {
         </>
       )}
 
-      {finished && summary && (
+      {finished && summary && ending === 'results' && (
         <>
-          <div className="flex flex-1 items-center justify-center overflow-y-auto px-4 py-10">
-            <div className="animate-pop w-full max-w-[420px] text-center">
-              <Mascot expression={summary.perfect ? 'excited' : 'happy'} motion={summary.perfect ? 'spin' : 'dance'} enter size={190} float className="mx-auto" />
-              <h1 className="mt-4 text-[28px] font-bold text-gold-dark">{withName(summary.first ? 'Lesson complete!' : 'Practice complete!', state.username)}</h1>
-              <p className="mt-1 text-[17px] text-mute">{lesson.title}</p>
-              <dl className="mt-7 grid grid-cols-3 gap-3">
-                {[
-                  { label: 'Total XP', value: <><BoltIcon size={22} />{summary.xp}</>, color: '#FFC800' },
-                  { label: 'Gems', value: <><GemIcon size={22} />{gemsForXp(summary.xp)}</>, color: '#1CB0F6' },
-                  { label: summary.perfect ? 'Perfect' : 'Accuracy', value: `${summary.accuracy}%`, color: '#2B70C9' },
-                ].map((item) => (
-                  <div key={item.label} className="rounded-2xl border-2 p-0.5" style={{ borderColor: item.color, background: item.color }}>
-                    <dt className="label py-1 text-[11px] text-white">{item.label}</dt>
-                    <dd className="tnum flex h-14 items-center justify-center gap-1.5 rounded-[13px] bg-card text-xl font-bold" style={{ color: item.color }}>{item.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
+          <ResultsScreen summary={summary} title={lesson.title} />
+          <LessonFooter>
+            <span />
+            <Button size="lg" className="w-full sm:w-[150px]" onClick={() => setEnding('goal')}>Continue</Button>
+          </LessonFooter>
+        </>
+      )}
+      {finished && summary && ending === 'goal' && (
+        <>
+          <GoalScreen earned={summary.xp} />
           <LessonFooter>
             <LinkButton to={`/learn/${course.id}`} variant="secondary" size="lg" className="w-full sm:w-auto">Back to the path</LinkButton>
             {shouldCelebrateStreak(liveStreak(state), summary.lastCelebrated)
-              ? <Button size="lg" className="w-full sm:w-[150px]" onClick={() => { markStreakCelebrated(); setCelebrating(true) }}>Continue</Button>
+              ? <Button size="lg" className="w-full sm:w-[150px]" onClick={() => { markStreakCelebrated(); setEnding('streak') }}>Continue</Button>
               : upNext ? <Button size="lg" className="w-full sm:w-auto" onClick={() => navigate(stepPath(upNext))}>Next: {stepTitle(upNext)}</Button> : <span />}
           </LessonFooter>
         </>
       )}
+      {burst !== null && <ComboBurst combo={burst} onDone={() => setBurst(null)} />}
       {tutorOpen && <QuestTutor context={tutorContextFor(course.name, lesson, current, exerciseCode)} onClose={() => setTutorOpen(false)} />}
       <Toasts />
     </div>

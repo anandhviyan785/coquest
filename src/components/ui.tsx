@@ -95,7 +95,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, className }: { t
 /** The kit's bottom action bar: neutral, or a green / red result panel. Used by lessons and the welcome flow. */
 export function ScreenFooter({ tone = 'neutral', children }: { tone?: 'neutral' | 'good' | 'bad'; children: ReactNode }) {
   return (
-    <footer className={cx('shrink-0 px-4 py-5', tone === 'good' ? 'bg-green-soft' : tone === 'bad' ? 'bg-bad-soft' : 'border-t-2 border-line bg-card')}>
+    <footer className={cx('shrink-0 px-4 py-5', tone === 'good' ? 'sheet-up bg-green-soft' : tone === 'bad' ? 'sheet-up bg-bad-soft' : 'border-t-2 border-line bg-card')}>
       <div className="mx-auto flex w-full max-w-[1008px] flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">{children}</div>
     </footer>
   )

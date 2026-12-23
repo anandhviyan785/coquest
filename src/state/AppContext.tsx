@@ -14,7 +14,7 @@ import { recordPuzzle, puzzleReward } from '../content/puzzles'
 import type { Puzzle } from '../content/puzzles'
 import { addGems } from '../lib/gamification'
 import { isCloud, supabase } from '../lib/supabase'
-import { TAKEN_MESSAGE, claimUsername } from '../lib/usernames'
+import { TAKEN_MESSAGE, claimUsername, starterUsername } from '../lib/usernames'
 import type { LangId, Loot, RewardClaim, UserState, XpAward } from '../lib/types'
 
 type Status = 'loading' | 'signedOut' | 'ready'
@@ -36,10 +36,10 @@ interface AppValue {
   toasts: Toast[]
   dismissToast: (id: number) => void
   notify: (toast: Omit<Toast, 'id'>) => void
-  /** Logs in with an email (or, on this device only, a username) and a password. */
+  /** Logs in with an email and a password. */
   signIn: (login: string, password: string) => Promise<void>
-  /** Creates an account with a username, email and password. */
-  signUp: (email: string, password: string, username: string) => Promise<'ready' | 'confirm'>
+  /** Creates an account with an email and password. QUEST asks for a name afterwards. */
+  signUp: (email: string, password: string) => Promise<'ready' | 'confirm'>
   signOut: () => Promise<void>
   /** Cloud mode only: sends the browser to Google to sign in with a Gmail account. */
   signInWithGoogle: () => Promise<void>
@@ -248,23 +248,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     greetAfterLogin()
   }, [enterLocal, greetAfterLogin])
 
-  const signUp = useCallback(async (email: string, password: string, username: string) => {
+  const signUp = useCallback(async (email: string, password: string) => {
     if (!supabase) {
-      const id = await createAccount(username, email, password)
-      // Usernames are unique across all players, not just this browser.
-      if (await claimUsername(id, username) === 'taken') {
-        deleteAccount(id)
-        throw new Error(TAKEN_MESSAGE)
-      }
-      // Progress from before log-in existed carries over when the same username signs up.
+      // Progress from before log-in existed carries over to the first account made in this browser.
       const legacy = legacyProfile()
-      const keep = legacy && legacy.username.toLowerCase() === username.trim().toLowerCase()
-      if (keep) clearLegacyProfile()
+      const username = legacy && !usernameTaken(legacy.username) ? legacy.username : starterUsername()
+      // useUsernameClaim reserves the name on the shared list once the player is in.
+      const id = await createAccount(username, email, password)
+      if (legacy) clearLegacyProfile()
       greetAfterLogin()
-      enterLocal(id, keep ? { ...legacy, username: username.trim() } : newUserState(username.trim()))
+      enterLocal(id, legacy ? { ...legacy, username } : newUserState(username))
       return 'ready' as const
     }
-    const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username } } })
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username: starterUsername() } } })
     if (error) throw new Error(error.message)
     if (data.session) greetAfterLogin()
     return data.session ? 'ready' as const : 'confirm' as const

@@ -78,7 +78,7 @@ export function PlayStep({ lang, code: original, onNext }: { lang: LangId; code:
           <div className="relative flex items-end gap-3">
             {success && ranChanged && <Confetti />}
             <Mascot key={line} expression={face} motion={motion} size={72} className="shrink-0" />
-            <p key={line} className="animate-pop mb-2 rounded-2xl rounded-bl-sm border-2 border-line px-3 py-2 text-[15px] font-bold leading-snug text-ink sm:text-[17px]" role="status">{line}</p>
+            <p key={`say-${line}`} className="animate-pop mb-2 rounded-2xl rounded-bl-sm border-2 border-line px-3 py-2 text-[15px] font-bold leading-snug text-ink sm:text-[17px]" role="status">{line}</p>
           </div>
           <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Ideas to try">
             {IDEAS.map((idea) => <span key={idea} className="shrink-0 rounded-full border-2 border-line px-3 py-1 text-[13px] font-semibold text-mute">{idea}</span>)}

@@ -1,0 +1,61 @@
+/* Lesson feedback, winter decorations and the log-in scene. Reduced motion is handled in index.css. */
+
+/* Lesson progress bar */
+.lesson-fill { transition: width 0.6s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.bar-fire { background: linear-gradient(90deg, #ffb300, #ffe14d, #ff9600, #ffb300); background-size: 200% 100%; animation: bar-fire 1.4s linear infinite; }
+@keyframes bar-fire { to { background-position: -200% 0; } }
+.tip-spark { position: absolute; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: var(--color-blue); animation: tip-spark 0.6s ease-out both; }
+@keyframes tip-spark { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.4); opacity: 0; } }
+
+/* Answers: a right one hops and a band of light crosses it, a wrong one shakes. */
+.answer-right { position: relative; animation: answer-hop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes answer-hop { 0% { transform: scale(1); } 35% { transform: translateY(-6px) scale(1.02); } 100% { transform: none; } }
+.answer-wrong { animation: shake 0.35s ease-in-out; }
+.shine { position: relative; overflow: hidden; }
+.shine::after { content: ''; position: absolute; inset: -20% auto -20% -40%; width: 30%; background: rgb(255 255 255 / 0.45); transform: skewX(-20deg); animation: shine 0.8s ease-out 0.1s both; pointer-events: none; }
+.shine.loop::after { animation: shine-loop 3s ease-in-out infinite; }
+@keyframes shine { to { left: 130%; } }
+@keyframes shine-loop { 0%, 55% { left: -40%; } 100% { left: 130%; } }
+.answer-spark { position: absolute; left: 50%; top: 50%; width: 12px; height: 4px; margin: -2px -6px; border-radius: 2px; background: var(--color-green); animation: answer-spark 0.65s ease-out both; }
+@keyframes answer-spark { 0% { transform: translate(calc(var(--dx) * 0.75), calc(var(--dy) * 0.6)) rotate(var(--rot)) scale(0.4); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); opacity: 0; } }
+
+/* Combo moment */
+.sticker { font-weight: 900; font-style: italic; letter-spacing: -0.02em; text-transform: uppercase; color: #fff; -webkit-text-stroke: 12px #ff9f00; paint-order: stroke fill; }
+.combo-text { animation: combo-slam 1.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes combo-slam { 0% { transform: scale(2.6) rotate(-8deg); opacity: 0; } 18% { transform: scale(0.94) rotate(-3deg); opacity: 1; } 28%, 78% { transform: scale(1) rotate(-3deg); opacity: 1; } 100% { transform: translateY(-40px) scale(0.9) rotate(-3deg); opacity: 0; } }
+.combo-flash { background: #ffe14d; animation: combo-flash 0.5s ease-out both; }
+@keyframes combo-flash { 0% { opacity: 0.4; } 100% { opacity: 0; } }
+.combo-bolt { transform-origin: 50% 0; animation: combo-bolt 0.6s ease-out both; }
+@keyframes combo-bolt { 0% { clip-path: inset(0 0 100% 0); opacity: 1; } 30%, 55% { clip-path: inset(0); opacity: 1; } 100% { clip-path: inset(0); opacity: 0; } }
+
+/* The green or red result panel slides up from the bottom edge. */
+.sheet-up { animation: sheet-up 0.32s cubic-bezier(0.2, 1.2, 0.4, 1); }
+@keyframes sheet-up { from { transform: translateY(60%); } to { transform: none; } }
+
+/* Result cards */
+.card-land { animation: card-land 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes card-land { from { transform: translateY(30px) scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Tab bar icon hop */
+.tab-hop { animation: tab-hop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes tab-hop { 0% { transform: scale(0.8); } 45% { transform: translateY(-5px) scale(1.12) rotate(-6deg); } 100% { transform: none; } }
+
+/* Winter */
+.snow { color: #fff; filter: drop-shadow(0 2px 0 #cfe6fb); }
+:root[data-theme='dark'] .snow { color: #d8f0ff; filter: drop-shadow(0 2px 0 #8fbfe4); }
+.snowflake { position: absolute; top: -24px; color: #a9d3f8; animation: snow-fall 12s linear infinite; }
+:root[data-theme='dark'] .snowflake { color: #9adcff; opacity: 0.8; }
+.on-sky .snowflake { color: #fff; opacity: 0.85; }
+@keyframes snow-fall { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(var(--sway), 52vh) rotate(140deg); } 100% { transform: translate(0, 106vh) rotate(280deg); } }
+
+/* Log-in scene */
+.auth-sky { background: linear-gradient(180deg, #1646b8 0%, #2470e8 45%, #5cb6ff 100%); }
+:root[data-theme='dark'] .auth-sky { background: linear-gradient(180deg, #091330 0%, #12307a 55%, #2470e8 100%); }
+.token { position: absolute; white-space: nowrap; border-radius: 14px; padding: 6px 12px; font: 700 14px var(--font-mono); color: #fff; background: rgb(255 255 255 / 0.16); border: 2px solid rgb(255 255 255 / 0.25); animation: token-float 6s ease-in-out infinite; }
+@keyframes token-float { 0%, 100% { transform: translateY(0) rotate(var(--rot)); } 50% { transform: translateY(-12px) rotate(calc(var(--rot) * -1)); } }
+.awake .q-zzz { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall, .combo-bolt, .combo-flash, .tip-spark, .answer-spark, .shine::after { display: none; }
+  .combo-text { animation: none; }
+}
