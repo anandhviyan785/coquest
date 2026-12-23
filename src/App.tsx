@@ -39,6 +39,7 @@ const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m
 const Shop = lazy(() => import('./pages/Shop').then((m) => ({ default: m.Shop })))
 const WelcomeBack = lazy(() => import('./pages/WelcomeBack').then((m) => ({ default: m.WelcomeBack })))
 const Plans = lazy(() => import('./pages/Plans').then((m) => ({ default: m.Plans })))
+const Tutor = lazy(() => import('./pages/Tutor').then((m) => ({ default: m.Tutor })))
 const Certificates = lazy(() => import('./pages/Certificates').then((m) => ({ default: m.Certificates })))
 const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })))
 
@@ -103,6 +104,7 @@ export default function App() {
           <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="/practice" element={<Practice />} />
           <Route path="/rewards" element={<Rewards />} />
+          <Route path="/tutor" element={<Tutor />} />
           <Route path="/quests" element={<Quests />} />
           <Route path="/shop" element={<Shop />} />
           <Route path="/profile" element={<Profile />} />

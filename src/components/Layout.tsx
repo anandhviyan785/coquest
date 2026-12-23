@@ -1,157 +1,40 @@
-import { Award, BadgeCheck, BarChart3, CreditCard, CalendarCheck, LogOut, Settings as SettingsIcon, Skull, Store, Swords, Target, X } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import type { ReactNode, RefObject } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { X } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { achievementById } from '../lib/achievements'
 import { dayKey } from '../lib/dates'
+import { flameLook } from '../lib/flameLook'
 import { leagueFromXp, liveStreak, nextLeague } from '../lib/gamification'
 import { questStatus } from '../lib/quests'
-import { canClaimDaily } from '../lib/rewards'
 import { useApp } from '../state/AppContext'
 import type { Toast } from '../state/AppContext'
 import { Avatar } from './Avatar'
 import { CountUp } from './CountUp'
-import { Wordmark } from './Wordmark'
+import { BoltIcon, ChestIcon, GemIcon, LeagueIcon, QuestsIcon } from './icons'
+import { Sidebar, TabBar } from './Navigation'
 import { StreakFlame } from './StreakFlame'
-import { flameLook } from '../lib/flameLook'
-import { BoltIcon, ChestIcon, GemIcon, LeagueIcon, LearnIcon, MoreIcon, PracticeIcon, QuestsIcon, RewardsIcon } from './icons'
-import { POLAR } from '../lib/plans'
 import { Bar, Ring, cx } from './ui'
 
-interface NavItem { to: string; label: string; icon: (props: { size?: number }) => ReactNode; match: string[] }
-
-/** The main sections, in the same order on the phone tab bar and the desktop sidebar (Profile follows). */
-const NAV: NavItem[] = [
-  { to: '/', label: 'Learn', icon: LearnIcon, match: ['/', '/learn'] },
-  { to: '/leaderboard', label: 'Leaderboard', icon: LeagueIcon, match: ['/leaderboard'] },
-  { to: '/practice', label: 'Practice', icon: PracticeIcon, match: ['/practice', '/puzzle', '/playground', '/daily', '/duels', '/bosses'] },
-  { to: '/rewards', label: 'Rewards', icon: RewardsIcon, match: ['/rewards', '/shop', '/quests'] },
-]
-
-const PROFILE_MATCH = ['/profile', '/settings', '/stats']
-
-const MORE: Array<{ to: string; label: string; icon: LucideIcon }> = [
-  { to: '/quests', label: 'Quests and badges', icon: Target },
-  { to: '/shop', label: 'Shop', icon: Store },
-  { to: '/duels', label: 'Duels', icon: Swords },
-  { to: '/daily', label: 'Daily challenge', icon: CalendarCheck },
-  { to: '/bosses', label: 'Boss battles', icon: Skull },
-  { to: '/plans', label: 'Plans', icon: BadgeCheck },
-  { to: '/certificates', label: 'Certificates', icon: Award },
-  { to: '/stats', label: 'Statistics', icon: BarChart3 },
-  { to: '/settings', label: 'Settings', icon: SettingsIcon },
-]
-
-const isActive = (match: string[], path: string): boolean =>
-  match.some((m) => (m === '/' ? path === '/' : path === m || path.startsWith(`${m}/`)))
-
-const navClass = (active: boolean) =>
-  cx(
-    'label press flex h-[56px] items-center gap-5 rounded-2xl border-2 px-3 text-[16px] transition-colors',
-    active ? 'border-blue-line bg-blue-soft text-blue glow-blue' : 'border-transparent text-mute hover:bg-surface',
-  )
-
-export { Wordmark }
-
-function useDismiss(open: boolean, close: () => void, popupRef?: RefObject<HTMLDivElement | null>) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onPointer = (event: PointerEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node) && !popupRef?.current?.contains(event.target as Node)) close()
-    }
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close()
-    document.addEventListener('pointerdown', onPointer)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onPointer)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open, close, popupRef])
-  return ref
-}
-
-/** Desktop only: the less-used pages. On phones they are reached from Practice, Rewards and Profile. */
-function MoreMenu() {
-  const { signOut, notify } = useApp()
-  const [open, setOpen] = useState(false)
-  const location = useLocation()
-  const popupRef = useRef<HTMLDivElement>(null)
-  const ref = useDismiss(open, () => setOpen(false), popupRef)
-  const active = MORE.some((item) => location.pathname.startsWith(item.to))
-  useEffect(() => setOpen(false), [location.pathname])
-  return (
-    <div ref={ref} className="relative">
-      <button onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu" className={cx(navClass(active || open), 'w-full')}>
-        <MoreIcon size={32} />Settings
-      </button>
-      {open && (
-        <div ref={popupRef} role="menu" className="animate-pop absolute bottom-0 left-full z-50 ml-3 w-60 overflow-hidden rounded-2xl border-2 border-line bg-card py-2 shadow-xl">
-          {MORE.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} role="menuitem" className={({ isActive: on }) => cx('label flex items-center gap-3 px-5 py-3 text-[13px]', on ? 'bg-blue-soft text-blue' : 'text-mute hover:bg-surface')}>
-              <Icon size={18} strokeWidth={2.4} />{label}
-            </NavLink>
-          ))}
-          <a role="menuitem" href={POLAR.portal} target="_blank" rel="noopener noreferrer" className="label flex w-full items-center gap-3 border-t-2 border-line px-5 py-3 text-[13px] text-mute hover:bg-surface">
-            <CreditCard size={18} strokeWidth={2.4} />Cancel subscription
-          </a>
-          <button role="menuitem" onClick={() => signOut().catch((err: unknown) => notify({ kind: 'error', title: 'Could not sign out', body: err instanceof Error ? err.message : undefined }))} className="label flex w-full items-center gap-3 border-t-2 border-line px-5 py-3 text-[13px] text-mute hover:bg-surface">
-            <LogOut size={18} strokeWidth={2.4} />Sign out
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-/** A small dot that marks a section with something waiting, such as an unclaimed chest. */
-function Dot({ className }: { className?: string }) {
-  return <span className={cx('absolute h-3 w-3 rounded-full border-2 border-card bg-bad', className)} aria-hidden="true" />
-}
-
-/** True when today's chest is unclaimed or a bonus chest is waiting to be opened. */
-export function useRewardWaiting(): boolean {
+/** Phones and tablets: the account button at the top left. On desktop, Profile is in the sidebar. */
+function AccountButton() {
   const { state } = useApp()
-  return canClaimDaily(state, dayKey()) || state.chests.length > 0
-}
-
-function Sidebar() {
-  const { state } = useApp()
-  const { pathname } = useLocation()
-  const waiting = useRewardWaiting()
-  const profileOn = isActive(PROFILE_MATCH, pathname)
+  const on = useLocation().pathname === '/profile'
   return (
-    <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-r-2 border-line px-4 lg:flex 2xl:w-80 2xl:px-5">
-      <Link to="/" className="px-4 pb-6 pt-8" aria-label="CoQuest home"><Wordmark /></Link>
-      <nav className="flex flex-1 flex-col gap-2" aria-label="Main">
-        {NAV.map(({ to, label, icon: Icon, match }) => {
-          const on = isActive(match, pathname)
-          return (
-            <Link key={to} to={to} aria-current={on ? 'page' : undefined} className={navClass(on)}>
-              <span className="relative">
-                <Icon size={32} />
-                {to === '/rewards' && waiting && <Dot className="-right-1 -top-1" />}
-              </span>
-              {label}
-            </Link>
-          )
-        })}
-        <Link to="/profile" aria-current={profileOn ? 'page' : undefined} className={navClass(profileOn)}>
-          <Avatar avatar={state.avatar} size={32} />Profile
-        </Link>
-        <div className="mt-auto pb-6"><MoreMenu /></div>
-      </nav>
-    </aside>
+    <Link to="/profile" aria-label="Profile" title="Profile" aria-current={on ? 'page' : undefined}
+      className={cx('press flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 lg:hidden', on ? 'border-blue' : 'border-transparent')}>
+      <Avatar avatar={state.avatar} size={36} />
+    </Link>
   )
 }
 
-/** The streak / gems / XP counters that sit top-right on the web layout and top on phones. */
-export function StatBar({ className }: { className?: string }) {
+/** The account button (phones) and the streak / gems / XP counters, top-right on the web layout and top on phones. */
+function StatBar({ className }: { className?: string }) {
   const { state } = useApp()
   const streak = liveStreak(state)
   return (
-    <div className={cx('flex items-center justify-between gap-4', className)}>
+    <div className={cx('flex items-center justify-between gap-1 sm:gap-4', className)}>
+      <AccountButton />
       <Link to="/rewards" className="tnum flex items-center gap-2 rounded-xl px-2 py-1.5 text-[15px] font-bold hover:bg-surface" title={`${streak}-day streak`}>
         <StreakFlame streak={streak} size={26} className={streak > 0 ? 'animate-bob' : undefined} />
         <span style={streak > 0 ? { color: flameLook(streak).outer } : undefined}><CountUp value={streak} showDelta={false} className={streak > 0 ? undefined : 'text-faint'} /></span>
@@ -245,40 +128,6 @@ function Rail() {
   )
 }
 
-/**
- * Phones and tablets: a plain bar fixed along the bottom edge, one equal cell per section with
- * the icon alone. The current section's icon sits in an outlined, tinted box.
- */
-function TabBar() {
-  const { state } = useApp()
-  const { pathname } = useLocation()
-  const waiting = useRewardWaiting()
-  const items: NavItem[] = [...NAV, { to: '/profile', label: 'Profile', icon: ({ size }) => <Avatar avatar={state.avatar} size={size ?? 28} />, match: PROFILE_MATCH }]
-  return (
-    <nav className="bottom-tabs fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
-      <ul className="mx-auto flex h-16 max-w-xl items-center justify-around px-2">
-        {items.map(({ to, label, icon: Icon, match }) => {
-          const on = isActive(match, pathname)
-          return (
-            <li key={to} className="flex flex-1 justify-center">
-              <Link
-                to={to}
-                aria-label={label}
-                title={label}
-                aria-current={on ? 'page' : undefined}
-                className={cx('press relative flex h-12 w-14 items-center justify-center rounded-xl border-2 transition-colors', on ? 'border-blue-line bg-blue-soft' : 'border-transparent hover:bg-surface')}
-              >
-                <Icon size={30} />
-                {to === '/rewards' && waiting && <Dot className="right-2 top-1.5" />}
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </nav>
-  )
-}
-
 function ToastCard({ toast, onDone }: { toast: Toast; onDone: () => void }) {
   // Keep the latest callback in a ref so re-renders do not restart the timer.
   const done = useRef(onDone)
@@ -331,7 +180,7 @@ const RAIL_CONTENT_WIDTH = 'max-w-[592px] xl:max-w-[720px] 2xl:max-w-[820px]'
  * The web shell: navigation on the left, a content column and, when `rail` is set, a column of
  * cards pinned to the right edge (384px, 480px on very wide screens), with the content centred
  * in the space between. Below `lg` it becomes the phone layout with a stat bar on top
- * and a floating tab bar at the bottom. Other pages use the full content width instead.
+ * and a tab bar at the bottom. Other pages use the full content width instead.
  */
 export function Layout({ rail = false }: { rail?: boolean }) {
   const { syncError } = useApp()

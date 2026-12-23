@@ -2,6 +2,7 @@
  * CoQuest's own flat, colourful icon set, drawn to sit where the Figma kit places its
  * illustrated icons (navigation, stat bar, shop). All artwork here is original.
  */
+import { useId } from 'react'
 import type { ReactNode } from 'react'
 
 interface IconProps { size?: number; className?: string; muted?: boolean }
@@ -67,7 +68,7 @@ export function ShopIcon({ size = 32, className }: IconProps) {
 
 export function MoreIcon({ size = 32, className }: IconProps) {
   return svg(size, className, <>
-    <circle cx="16" cy="16" r="12" fill="#2470E8" />
+    <circle cx="16" cy="16" r="12" fill="#CE82FF" />
     <circle cx="10.5" cy="16" r="2" fill="#fff" /><circle cx="16" cy="16" r="2" fill="#fff" /><circle cx="21.5" cy="16" r="2" fill="#fff" />
   </>)
 }
@@ -150,6 +151,33 @@ export function BookIcon({ size = 32, className }: IconProps) {
     <path d="M3 8c4.5-1.8 9-1.5 13 1v17c-4-2.5-8.5-2.8-13-1z" fill="#2470E8" />
     <path d="M29 8c-4.5-1.8-9-1.5-13 1v17c4-2.5 8.5-2.8 13-1z" fill="#7FB8FF" />
     <path d="M6 12c2.5-.7 5-.5 7 .5M6 16c2.5-.7 5-.5 7 .5M19 12.5c2-1 4.5-1.2 7-.5M19 16.5c2-1 4.5-1.2 7-.5" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" opacity="0.8" />
+  </>)
+}
+
+/** The Tutor tab: a friendly speech bubble. */
+export function TutorIcon({ size = 32, className }: IconProps) {
+  return svg(size, className, <>
+    <path d="M9 4h14a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5h-3.500l-2.500 4.200a1.200 1.200 0 0 1-2 0L12.500 24H9a5 5 0 0 1-5-5V9a5 5 0 0 1 5-5z" fill="#FF7AC6" />
+    <circle cx="11.500" cy="11.500" r="2.200" fill="#fff" /><circle cx="20.500" cy="11.500" r="2.200" fill="#fff" />
+    <path d="M10.500 16.500q5.500 5 11 0" stroke="#fff" strokeWidth="2.600" strokeLinecap="round" fill="none" />
+  </>)
+}
+
+/** The Plans tab: QUEST zooming along, in the plans' blue-to-violet gradient. */
+export function PlansIcon({ size = 32, className }: IconProps) {
+  const id = `plans-${useId().replace(/:/g, '')}`
+  return svg(size, className, <>
+    <defs>
+      <linearGradient id={id} x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0%" stopColor="#8B5CF6" /><stop offset="50%" stopColor="#2470E8" /><stop offset="100%" stopColor="#19D3F0" />
+      </linearGradient>
+    </defs>
+    <path d="M2.500 15.500h4M1.500 20.500h5.500M4 25.500h4" stroke="#19B8F0" strokeWidth="2.400" strokeLinecap="round" />
+    <path d="M17 10C14.500 5.500 10.500 3.500 6 4.500c2.500 1.500 3 4.500 5.500 8z" fill="#19D3F0" />
+    <path d="M19.500 7.500c6 0 10.500 4.500 10.500 10.300S25.500 28 19.500 28 9 23.600 9 17.800 13.500 7.500 19.500 7.500z" fill={`url(#${id})`} />
+    <path d="M13 20.500c-3.500-.5-5.500 1-6.500 3.500 3 1.200 6 .5 8-1.500z" fill="#19D3F0" />
+    <ellipse cx="24" cy="15.500" rx="3.600" ry="4.300" fill="#fff" /><circle cx="25.200" cy="15.800" r="2" fill="#0B1533" />
+    <path d="M21.500 22.500q2.500 1.800 5-.5" stroke="#fff" strokeWidth="1.800" strokeLinecap="round" fill="none" />
   </>)
 }
 

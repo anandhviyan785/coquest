@@ -78,26 +78,53 @@ function useTutorChat(context: TutorContext) {
   return { turns, busy, error, ask }
 }
 
-/** The tutor panel (a CoQuest Max perk). Free and Pro learners see what Max adds instead. */
-export function QuestTutor({ context, onClose }: { context: TutorContext; onClose: () => void }) {
+/** The conversation and question box (a CoQuest Max perk). Free and Pro learners see what Max adds instead. */
+export function TutorChat({ context }: { context: TutorContext }) {
   const { state } = useApp()
   const { turns, busy, error, ask } = useTutorChat(context)
   const [draft, setDraft] = useState('')
   const end = useRef<HTMLDivElement>(null)
   const isMax = activeTier(state) === 'max' && error !== 'plan_required'
 
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [turns, busy])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  useEffect(() => { if (turns.length > 0) end.current?.scrollIntoView({ block: 'nearest' }) }, [turns, busy])
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     void ask(draft)
     setDraft('')
   }
+
+  if (!isMax) return <Upsell />
+  return (
+    <>
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
+        {turns.length === 0 && <Prose text={`Hi! Ask me anything: ${context.lesson ? 'this lesson, your code' : 'code, lessons'}, homework, ideas, or just say hello.`} className="text-[15px] text-mute" />}
+        {turns.map((turn, i) => <Bubble key={i} turn={turn} />)}
+        {busy && <p className="flex items-center gap-2 text-[14px] text-mute"><LoaderCircle size={16} className="animate-spin" />Thinking…</p>}
+        {error && <p role="alert" className="rounded-xl bg-bad/10 px-3 py-2 text-[14px] text-bad">{TUTOR_ERROR_MESSAGE[error]}</p>}
+        <div ref={end} />
+      </div>
+      <form onSubmit={submit} className="space-y-2 border-t-2 border-line px-4 py-3">
+        <div className="flex items-end gap-2">
+          <label className="sr-only" htmlFor="quest-question">Your question</label>
+          <textarea id="quest-question" value={draft} maxLength={QUESTION_MAX} rows={2} placeholder="Ask me anything"
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) submit(e) }}
+            className="min-h-[48px] flex-1 resize-none rounded-xl border-2 border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-blue" />
+          <Button type="submit" aria-label="Send question" disabled={busy || !draft.trim()} className="h-12 px-3"><SendHorizontal size={20} /></Button>
+        </div>
+      </form>
+    </>
+  )
+}
+
+/** The tutor as a panel over a lesson. */
+export function QuestTutor({ context, onClose }: { context: TutorContext; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-end sm:items-stretch" role="dialog" aria-modal="true" aria-label="Tutor">
@@ -111,27 +138,7 @@ export function QuestTutor({ context, onClose }: { context: TutorContext; onClos
           </div>
           <button type="button" onClick={onClose} aria-label="Close tutor" className="text-faint hover:text-mute"><X size={24} strokeWidth={3} /></button>
         </header>
-        {!isMax ? <Upsell /> : (
-          <>
-            <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
-              {turns.length === 0 && <Prose text="Hi! Ask me anything: this lesson, your code, homework, ideas, or just say hello." className="text-[15px] text-mute" />}
-              {turns.map((turn, i) => <Bubble key={i} turn={turn} />)}
-              {busy && <p className="flex items-center gap-2 text-[14px] text-mute"><LoaderCircle size={16} className="animate-spin" />Thinking…</p>}
-              {error && <p role="alert" className="rounded-xl bg-bad/10 px-3 py-2 text-[14px] text-bad">{TUTOR_ERROR_MESSAGE[error]}</p>}
-              <div ref={end} />
-            </div>
-            <form onSubmit={submit} className="space-y-2 border-t-2 border-line px-4 py-3">
-              <div className="flex items-end gap-2">
-                <label className="sr-only" htmlFor="quest-question">Your question</label>
-                <textarea id="quest-question" value={draft} maxLength={QUESTION_MAX} rows={2} placeholder="Ask me anything"
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) submit(e) }}
-                  className="min-h-[48px] flex-1 resize-none rounded-xl border-2 border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-blue" />
-                <Button type="submit" aria-label="Send question" disabled={busy || !draft.trim()} className="h-12 px-3"><SendHorizontal size={20} /></Button>
-              </div>
-            </form>
-          </>
-        )}
+        <TutorChat context={context} />
       </section>
     </div>
   )

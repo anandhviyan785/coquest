@@ -15,7 +15,7 @@ function CurrentPlan({ tier }: { tier: PlanTier }) {
   const retries = bossRetriesLeft(state, dayKey())
   return (
     <Panel className="flex flex-wrap items-center gap-4 p-6">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-48 flex-1">
         <p className="flex items-center gap-2 text-lg font-bold text-ink">You're on <PlanBadge tier={tier} /></p>
         <p className="mt-1 text-[15px] text-mute">{retries} boss {retries === 1 ? 'retry' : 'retries'} left this week · free streak freezes arrive every Monday.</p>
       </div>
