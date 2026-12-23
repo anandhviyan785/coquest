@@ -73,7 +73,7 @@ export function PlayStep({ lang, code: original, onNext }: { lang: LangId; code:
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto">
+      <div className="step-in flex-1 overflow-y-auto">
         <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-center px-4 py-4 sm:py-8">
           <div className="relative flex items-end gap-3">
             {success && ranChanged && <Confetti />}

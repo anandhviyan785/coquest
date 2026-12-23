@@ -6,7 +6,7 @@ import { CURRENT_STEP_ID, JumpToStep } from '../components/JumpToStep'
 import { LanguagePicker } from '../components/LanguagePicker'
 import { Mascot } from '../components/Mascot'
 import { QuestCheer } from '../components/QuestCheer'
-import { SnowCap, Snowfall } from '../components/Winter'
+import { SnowCap } from '../components/Winter'
 import { LinkButton, cx } from '../components/ui'
 import { COURSES, courseById, courseFor, findBoss, findLesson, isUnlocked, nextStep, stepPath } from '../content'
 import { perksOf } from '../lib/plans'
@@ -142,8 +142,8 @@ function UnitSection({ course, unit, index, nodes, selected, onSelect }: { cours
                 onClick={() => onSelect(isOpen ? null : node.id)}
                 aria-label={`${node.title}${node.state === 'locked' ? ' (locked)' : node.state === 'done' ? ' (completed)' : ''}`}
                 aria-expanded={isOpen}
-                className={cx('relative flex items-center justify-center rounded-[50%] transition-transform hover:scale-105 active:translate-y-2')}
-                style={{ width: NODE_W, height: NODE_H, background: coloured ? `linear-gradient(160deg, ${color.to}, ${color.fill})` : 'var(--color-line)', boxShadow: coloured ? `0 8px 0 ${color.edge}, 0 14px 24px -10px ${color.fill}` : '0 8px 0 #c3cfe3', color: coloured ? '#fff' : '#A3B1C9' }}
+                className={cx('node-in relative flex items-center justify-center rounded-[50%] transition-transform hover:scale-105 active:translate-y-2')}
+                style={{ animationDelay: `${i * 55}ms`, width: NODE_W, height: NODE_H, background: coloured ? `linear-gradient(160deg, ${color.to}, ${color.fill})` : 'var(--color-line)', boxShadow: coloured ? `0 8px 0 ${color.edge}, 0 14px 24px -10px ${color.fill}` : '0 8px 0 #c3cfe3', color: coloured ? '#fff' : '#A3B1C9' }}
               >
                 {node.state === 'locked' ? (node.boss ? <Skull size={30} strokeWidth={2.4} /> : <Lock size={26} strokeWidth={3} />) : node.boss ? <Skull size={32} strokeWidth={2.4} /> : node.state === 'done' ? <Check size={32} strokeWidth={4} /> : <Star size={30} fill="currentColor" />}
               </button>
@@ -194,7 +194,6 @@ export function Learn() {
 
   return (
     <div>
-      {isWinterSeason() && <Snowfall />}
       <CompactShortcuts course={course} onOpenLanguages={() => setPicking(true)} />
       <FeatureTiles course={course} />
       <SaverNotice />

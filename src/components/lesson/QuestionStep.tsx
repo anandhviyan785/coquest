@@ -115,7 +115,7 @@ export function QuestionStep({ question, review, praise, nudge, combo, onAnswere
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+      <div className="step-in flex-1 overflow-y-auto overflow-x-hidden">
         <div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-8">
           {review && <p className="label animate-spring mb-3 self-start rounded-lg bg-purple/15 px-2.5 py-1 text-[12px] text-purple-dark">Previous mistake</p>}
           <div className="flex items-end gap-3">

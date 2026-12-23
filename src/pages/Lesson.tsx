@@ -181,7 +181,7 @@ export function LessonPage() {
 
       {step === 0 && (
         <>
-          <div className="flex-1 overflow-y-auto">
+          <div className="step-in flex-1 overflow-y-auto">
             <LessonIntro eyebrow={`${course.name} · ${ref.unit.title}`} title={lesson.title} summary={lesson.summary} flow={flow} name={state.username} />
           </div>
           <LessonFooter>
@@ -211,7 +211,7 @@ export function LessonPage() {
 
       {current?.kind === 'exercise' && (
         <>
-          <div className="flex-1 overflow-y-auto">
+          <div className="step-in flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-[860px] px-4 py-8">
               <p className="label mb-3 text-[13px] text-purple-dark">Your turn · coding exercise</p>
               <Workbench lang={course.id} exercise={lesson.exercise} onCheck={onCheck} onCodeChange={setExerciseCode} />

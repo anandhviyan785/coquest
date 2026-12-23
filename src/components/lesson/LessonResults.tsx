@@ -47,7 +47,7 @@ export function ResultsScreen({ summary, title }: { summary: LessonSummary; titl
     { label: summary.seconds <= SPEEDY_SECONDS ? 'Speedy' : 'Time', color: '#A568CC', value: <><Clock size={20} strokeWidth={3} />{clock(summary.seconds)}</> },
   ]
   return (
-    <div className="flex flex-1 items-center justify-center overflow-y-auto px-4 py-8">
+    <div className="step-in flex flex-1 items-center justify-center overflow-y-auto px-4 py-8">
       <div className="relative w-full max-w-[420px] text-center">
         <span className="absolute inset-x-0 top-0 h-[190px]"><Confetti /></span>
         <Mascot expression={summary.perfect ? 'excited' : 'happy'} motion={summary.perfect ? 'spin' : 'dance'} enter size={180} float className="mx-auto" />
@@ -75,7 +75,7 @@ export function GoalScreen({ earned }: { earned: number }) {
   const left = state.dailyGoal - xp
   const met = left <= 0
   return (
-    <div className="flex flex-1 items-center justify-center overflow-y-auto px-4 py-8">
+    <div className="step-in flex flex-1 items-center justify-center overflow-y-auto px-4 py-8">
       <div className="w-full max-w-[420px] text-center">
         <Mascot expression={met ? 'victorious' : 'determined'} motion={met ? 'jump' : 'nod'} enter size={110} className="mx-auto" />
         <h1 className="mt-2 text-[28px] font-extrabold text-ink">Today's goal</h1>

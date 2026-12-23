@@ -33,8 +33,15 @@
 @keyframes sheet-up { from { transform: translateY(60%); } to { transform: none; } }
 
 /* Result cards */
-.card-land { animation: card-land 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.card-land { animation: card-land 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
 @keyframes card-land { from { transform: translateY(30px) scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Page and lesson-step changes slide and fade; path steps pop in one after another. */
+.page-in { animation: slide-in 0.32s cubic-bezier(0.22, 0.9, 0.3, 1); }
+.step-in { --from: 36px; animation: slide-in 0.34s cubic-bezier(0.22, 0.9, 0.3, 1); }
+@keyframes slide-in { from { transform: translateX(var(--from, 0)); opacity: 0; } to { transform: none; opacity: 1; } }
+.node-in { animation: node-in 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
+@keyframes node-in { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* Tab bar icon hop */
 .tab-hop { animation: tab-hop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }

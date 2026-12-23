@@ -25,7 +25,7 @@ export function TeachStep({ text, fresh, count, onNext }: { text: string; fresh:
   useContinueKey(onNext)
   return (
     <>
-      <div className="flex-1 overflow-y-auto">
+      <div className="step-in flex-1 overflow-y-auto">
         <div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center px-4 py-8">
           {/* Phones: QUEST large on top, the speech bubble below, so the screen is filled. Wider: side by side. */}
           <div className="flex flex-col items-center gap-2 sm:flex-row sm:items-end sm:gap-3">

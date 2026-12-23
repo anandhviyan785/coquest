@@ -1,20 +1,22 @@
 import { X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { achievementById } from '../lib/achievements'
 import { dayKey } from '../lib/dates'
 import { flameLook } from '../lib/flameLook'
 import { leagueFromXp, liveStreak, nextLeague } from '../lib/gamification'
 import { questStatus } from '../lib/quests'
+import { isWinterSeason } from '../lib/season'
 import { useApp } from '../state/AppContext'
 import type { Toast } from '../state/AppContext'
 import { Avatar } from './Avatar'
 import { CountUp } from './CountUp'
 import { BoltIcon, ChestIcon, GemIcon, LeagueIcon, QuestsIcon } from './icons'
-import { Sidebar, TabBar } from './Navigation'
+import { Sidebar, TabBar, pageSection } from './Navigation'
 import { StreakFlame } from './StreakFlame'
 import { Bar, Ring, cx } from './ui'
+import { Snowfall } from './Winter'
 
 /** Phones and tablets: the account button at the top left. On desktop, Profile is in the sidebar. */
 function AccountButton() {
@@ -182,10 +184,23 @@ const RAIL_CONTENT_WIDTH = 'max-w-[592px] xl:max-w-[720px] 2xl:max-w-[820px]'
  * in the space between. Below `lg` it becomes the phone layout with a stat bar on top
  * and a tab bar at the bottom. Other pages use the full content width instead.
  */
+const SLIDE_PX = 28
+
+/** The page itself. Changing section slides the new page in from the side its button is on. */
+function PageSlide() {
+  const { pathname } = useLocation()
+  const { key, order } = pageSection(pathname)
+  const [shown, setShown] = useState({ key, order, from: 0 })
+  // Adjusting state during render: the direction must be known on the new page's first frame.
+  if (shown.key !== key) setShown({ key, order, from: order >= shown.order ? SLIDE_PX : -SLIDE_PX })
+  return <div key={shown.key} className="page-in" style={{ '--from': `${shown.from}px` } as CSSProperties}><Outlet /></div>
+}
+
 export function Layout({ rail = false }: { rail?: boolean }) {
   const { syncError } = useApp()
   return (
-    <div className="flex min-h-full">
+    <div className="flex min-h-full overflow-x-clip">
+      {isWinterSeason() && <Snowfall />}
       <Sidebar />
       <div className={cx('flex min-w-0 flex-1 justify-center gap-12 px-4 lg:px-6', rail && 'xl:pl-12')}>
         {/* With the rail, this column takes all the space left of it and centres its content there,
@@ -196,7 +211,7 @@ export function Layout({ rail = false }: { rail?: boolean }) {
           <StatBar className={cx('sticky top-0 z-30 -mx-4 border-b-2 border-line bg-card/90 px-4 py-2 backdrop-blur-md', rail ? 'xl:hidden' : '', 'lg:static lg:mx-0 lg:justify-end lg:gap-6 lg:border-b-0 lg:bg-transparent lg:px-0 lg:pt-6 lg:backdrop-blur-none')} />
           {syncError && <p className="mt-4 rounded-xl border-2 border-bad bg-bad-soft px-4 py-2.5 text-sm font-bold text-bad-dark" role="alert">Not saved — {syncError}</p>}
           <main className="pt-6">
-            <Outlet />
+            <PageSlide />
           </main>
         </div>
         </div>
