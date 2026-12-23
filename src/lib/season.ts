@@ -1,8 +1,7 @@
 const DECEMBER = 11
-const JANUARY = 0
-/** The decorations come down after Twelfth Night. */
-const LAST_JANUARY_DAY = 6
+/** The decorations come down on 26 December. */
+const LAST_DAY = 25
 
-/** True from 1 December to 6 January, when the path gets its snow. */
+/** True from 1 to 25 December, when the app gets its snow. */
 export const isWinterSeason = (date: Date = new Date()): boolean =>
-  date.getMonth() === DECEMBER || (date.getMonth() === JANUARY && date.getDate() <= LAST_JANUARY_DAY)
+  date.getMonth() === DECEMBER && date.getDate() <= LAST_DAY
