@@ -1,4 +1,4 @@
-import { Award, BarChart3, CalendarCheck, CreditCard, LogOut, Settings as SettingsIcon, Skull, Store, Swords, Target } from 'lucide-react'
+import { BarChart3, CalendarCheck, CreditCard, LogOut, Settings as SettingsIcon, Skull, Store, Swords, Target } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -29,7 +29,7 @@ const NAV: NavItem[] = [
 const PROFILE_MATCH = ['/profile']
 
 /** Pages that light up the More button; the rest of its list belongs to Practice or Rewards. */
-const MORE_MATCH = ['/certificates', '/stats', '/settings']
+const MORE_MATCH = ['/stats', '/settings']
 
 const MORE: Array<{ to: string; label: string; icon: LucideIcon }> = [
   { to: '/quests', label: 'Quests and badges', icon: Target },
@@ -37,7 +37,6 @@ const MORE: Array<{ to: string; label: string; icon: LucideIcon }> = [
   { to: '/duels', label: 'Duels', icon: Swords },
   { to: '/daily', label: 'Daily challenge', icon: CalendarCheck },
   { to: '/bosses', label: 'Boss battles', icon: Skull },
-  { to: '/certificates', label: 'Certificates', icon: Award },
   { to: '/stats', label: 'Statistics', icon: BarChart3 },
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
 ]

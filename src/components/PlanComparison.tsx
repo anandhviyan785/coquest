@@ -22,7 +22,6 @@ const ROWS: Row[] = [
   { label: 'Free streak freezes', free: false, pro: `${PERKS.pro.freezesPerWeek} a week`, max: `${PERKS.max.freezesPerWeek} a week` },
   { label: 'Boss retries', free: false, pro: `${PERKS.pro.bossRetriesPerWeek} a week`, max: `${PERKS.max.bossRetriesPerWeek} a week` },
   { label: 'Special badge', free: false, pro: true, max: true },
-  { label: 'LinkedIn certificates', free: false, pro: false, max: true },
   { label: 'Detailed stats', free: false, pro: false, max: true },
   { label: 'Early access to new courses', free: false, pro: false, max: true },
   { label: 'Tutor', free: false, pro: false, max: true },

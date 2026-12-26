@@ -1,11 +1,10 @@
 /**
  * Tests CoQuest Pro and Max: the account plan API answers, welcome gems (once per plan),
- * weekly streak freezes and boss retries, the offline grace period, certificates and detailed stats.
+ * weekly streak freezes and boss retries, the offline grace period and detailed stats.
  *   node scripts/test-plans.ts
  */
 import assert from 'node:assert/strict'
-import { COURSES, courseSteps } from '../src/content/index.ts'
-import { certificateUrl, earnedCertificates, linkedInUrl, readCertificate } from '../src/lib/certificates.ts'
+import { COURSES } from '../src/content/index.ts'
 import { focusUnits, unitStats } from '../src/lib/detailedStats.ts'
 import { returnPathOf } from '../src/lib/embedCheckout.ts'
 import { newUserState } from '../src/lib/gamification.ts'
@@ -128,40 +127,6 @@ await test('saved plans are read back, and tampered ones are dropped', () => {
   assert.deepEqual(readPlan(JSON.parse(JSON.stringify(s.plan))), s.plan)
   assert.equal(readPlan({ tier: 'ultra', checkedAt: NOW.toISOString() }), null)
   assert.equal(readPlan('pro'), null)
-})
-
-// ── Certificates ────────────────────────────────────────────────────────
-const finished = (courseIndex: number): UserState => {
-  const s = fresh()
-  const steps = courseSteps(COURSES[courseIndex])
-  const lessons = Object.fromEntries(steps.map((id, i) => [id, { at: `2026-11-${String(10 + (i % 15)).padStart(2, '0')}T09:00:00Z`, accuracy: 90, xp: 20, perfect: false }]))
-  return { ...s, lessons }
-}
-
-await test('a certificate is earned only by finishing every lesson and boss of a course', () => {
-  assert.equal(earnedCertificates(fresh()).length, 0)
-  const s = finished(0)
-  const [cert] = earnedCertificates(s)
-  assert.equal(cert.courseId, COURSES[0].id)
-  const firstStep = courseSteps(COURSES[0])[0]
-  const { [firstStep]: _dropped, ...almost } = s.lessons
-  assert.equal(earnedCertificates({ ...s, lessons: almost }).length, 0)
-})
-await test('the share link opens the same certificate, and altered links do not', () => {
-  const [cert] = earnedCertificates(finished(0))
-  const url = new URL(certificateUrl(cert))
-  assert.deepEqual(readCertificate(url.search), cert)
-  assert.equal(readCertificate('?c=cobol&n=ada&d=2026-11-24'), null)
-  assert.equal(readCertificate('?c=python&n=&d=2026-11-24'), null)
-  assert.equal(readCertificate('?c=python&n=ada&d=yesterday'), null)
-})
-await test('the LinkedIn link fills in the certification form', () => {
-  const [cert] = earnedCertificates(finished(0))
-  const url = new URL(linkedInUrl(cert))
-  assert.equal(url.hostname, 'www.linkedin.com')
-  assert.equal(url.searchParams.get('organizationName'), 'CoQuest')
-  assert.equal(url.searchParams.get('certId'), cert.id)
-  assert.match(url.searchParams.get('certUrl') ?? '', /^https:\/\/www\.coquest\.website\/certificate\?/)
 })
 
 // ── Detailed stats ──────────────────────────────────────────────────────

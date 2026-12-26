@@ -16,14 +16,13 @@ export interface Perks {
   welcomeGems: number
   freezesPerWeek: number
   bossRetriesPerWeek: number
-  certificates: boolean
   detailedStats: boolean
   earlyAccess: boolean
 }
 
 export const PERKS: Readonly<Record<PlanTier, Perks>> = {
-  pro: { name: 'Pro', price: '$6.99/month', welcomeGems: 10_000, freezesPerWeek: 1, bossRetriesPerWeek: 3, certificates: false, detailedStats: false, earlyAccess: false },
-  max: { name: 'Max', price: '$9.99/month', welcomeGems: 50_000, freezesPerWeek: 3, bossRetriesPerWeek: 5, certificates: true, detailedStats: true, earlyAccess: true },
+  pro: { name: 'Pro', price: '$6.99/month', welcomeGems: 10_000, freezesPerWeek: 1, bossRetriesPerWeek: 3, detailedStats: false, earlyAccess: false },
+  max: { name: 'Max', price: '$9.99/month', welcomeGems: 50_000, freezesPerWeek: 3, bossRetriesPerWeek: 5, detailedStats: true, earlyAccess: true },
 }
 
 /** What each plan's card lists (each line fits Polar's 42-character benefit limit). */
@@ -40,7 +39,6 @@ export const PLAN_FEATURES: Readonly<Record<PlanTier, readonly { text: string; s
     { text: '3 free streak freezes every week' },
     { text: '5 boss retries every week' },
     { text: 'Unlimited practice, anytime' },
-    { text: 'Certificates you can share on LinkedIn' },
     { text: 'Detailed stats on your progress' },
     { text: 'Early access to new courses and features' },
     { text: 'Tutor: ask it anything, anytime' },

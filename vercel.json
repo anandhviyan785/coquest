@@ -5,11 +5,11 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/:root(login|learn|lesson|boss|leaderboard|quests|shop|profile|bosses|settings|playground|daily|duels|stats|practice|rewards|puzzle|plans|tutor|certificates|certificate)/:rest*",
+      "source": "/:root(login|learn|lesson|boss|leaderboard|quests|shop|profile|bosses|settings|playground|daily|duels|stats|practice|rewards|puzzle|plans|tutor)/:rest*",
       "destination": "/index.html"
     },
     {
-      "source": "/:root(login|learn|lesson|boss|leaderboard|quests|shop|profile|bosses|settings|playground|daily|duels|stats|practice|rewards|puzzle|plans|tutor|certificates|certificate)",
+      "source": "/:root(login|learn|lesson|boss|leaderboard|quests|shop|profile|bosses|settings|playground|daily|duels|stats|practice|rewards|puzzle|plans|tutor)",
       "destination": "/index.html"
     }
   ],

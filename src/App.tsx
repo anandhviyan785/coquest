@@ -15,7 +15,6 @@ import { PlansPopup } from './components/PlansPopup'
 import { usePushSync } from './lib/usePushSync'
 import { Auth } from './pages/Auth'
 import { Landing } from './pages/public/Landing'
-import { CertificateView } from './pages/public/CertificateView'
 import { NotFound, NotFoundBody } from './pages/public/NotFound'
 import { SeoPage } from './pages/public/SeoPage'
 import { useApp } from './state/AppContext'
@@ -42,7 +41,6 @@ const Shop = lazy(() => import('./pages/Shop').then((m) => ({ default: m.Shop })
 const WelcomeBack = lazy(() => import('./pages/WelcomeBack').then((m) => ({ default: m.WelcomeBack })))
 const Plans = lazy(() => import('./pages/Plans').then((m) => ({ default: m.Plans })))
 const Tutor = lazy(() => import('./pages/Tutor').then((m) => ({ default: m.Tutor })))
-const Certificates = lazy(() => import('./pages/Certificates').then((m) => ({ default: m.Certificates })))
 const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })))
 
 function Loading() {
@@ -76,8 +74,6 @@ export default function App() {
 
   // Public landing pages are open to everyone, signed in or not.
   if (publicPage) return <SeoPage page={publicPage} />
-  // Shared certificate links open for anyone, signed in or not.
-  if (pathname === '/certificate') return <CertificateView />
   if (status === 'loading') return <Loading />
   if (status === 'signedOut') {
     // Players who have signed in on this browser before go straight to the log-in form.
@@ -124,7 +120,6 @@ export default function App() {
           <Route path="/duels" element={<Duels />} />
           <Route path="/stats" element={<Stats />} />
           <Route path="/plans" element={<Plans />} />
-          <Route path="/certificates" element={<Certificates />} />
           <Route path="*" element={<NotFoundBody />} />
         </Route>
       </Routes>
